@@ -24,6 +24,7 @@
     .btn:active { opacity: 0.85; }
     .btn-sec { background: #334155; }
     .btn-green { background: #059669; }
+    .hint { font-size: 0.75rem; color: #94a3b8; margin-top: 8px; line-height: 1.4; }
     .code-box { background: #0f172a; border: 1px dashed #475569; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 0.78rem; color: #38bdf8; word-break: break-all; margin-top: 8px; }
     .status { font-size: 0.78rem; color: #34d399; margin-top: 8px; text-align: center; min-height: 18px; }
   </style>
@@ -35,6 +36,7 @@
       <p>Live GitHub Ad Feed &amp; Node Sync Preview</p>
     </div>
 
+    <!-- LIVE AD PREVIEW CARD -->
     <div class="card">
       <div class="label">
         <span>Featured Announcement</span>
@@ -45,6 +47,7 @@
       <div class="ad-desc" id="ad-desc">Fetching live ad.json...</div>
     </div>
 
+    <!-- ONE-TAP ESP32 SYNC URL -->
     <div class="card">
       <div class="label"><span>ESP32 Node Sync URL</span></div>
       <div class="code-box" id="esp-url-box"></div>
@@ -52,8 +55,9 @@
       <div class="status" id="url-status"></div>
     </div>
 
+    <!-- QUICK AD.JSON & PHOTO MANAGER -->
     <div class="card">
-      <div class="label"><span>Update ad.json Helper</span></div>
+      <div class="label"><span>Update Ad Text &amp; Photo</span></div>
       <label class="field">Announcement Title</label>
       <input type="text" id="in-title" placeholder="e.g., School & Office Supplies" oninput="buildJson()" />
 
@@ -65,20 +69,27 @@
 
       <div class="code-box" id="json-out"></div>
       <button class="btn" onclick="copyJson()">Copy ad.json Text</button>
-      <button class="btn btn-sec" onclick="window.open('https://github.com', '_blank')">Open ad.json Editor on GitHub</button>
+      <button class="btn btn-sec" onclick="openRepoPath('/edit/main/ad.json')">Open ad.json Editor on GitHub</button>
+      <button class="btn btn-sec" onclick="openRepoPath('/upload/main')">Upload New ad.jpg on GitHub</button>
+      <div class="hint">Tip: Name your new photo <b>ad.jpg</b> (under 200 KB) before uploading so it overwrites the old image automatically.</div>
       <div class="status" id="copy-status"></div>
     </div>
   </div>
 
-    <script>
+  <script>
     const user = location.hostname.split(".")[0];
     const repo = location.pathname.split("/").filter(Boolean)[0];
     const RAW_BASE = ["https:", "", "raw." + "githubusercontent.com", user, repo, "refs", "heads", "main", ""].join("/");
+    const REPO_URL = ["https:", "", "github.com", user, repo].join("/");
     const ESP_JSON_URL = RAW_BASE + "ad.json";
     const ESP_IMG_URL  = RAW_BASE + "ad.jpg";
 
     document.getElementById("esp-url-box").textContent = ESP_JSON_URL;
     document.getElementById("in-img").value = ESP_IMG_URL;
+
+    function openRepoPath(subpath) {
+      window.open(REPO_URL + subpath, "_blank");
+    }
 
     async function loadLiveAd() {
       const badge = document.getElementById("sync-badge");
@@ -137,6 +148,5 @@
 
     loadLiveAd();
   </script>
-
 </body>
 </html>
