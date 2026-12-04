@@ -70,8 +70,10 @@
     </div>
   </div>
 
-  <script>
-    const RAW_BASE = "https://" + "raw." + "://githubusercontent.com";
+    <script>
+    const user = location.hostname.split(".")[0];
+    const repo = location.pathname.split("/").filter(Boolean)[0];
+    const RAW_BASE = ["https:", "", "raw." + "githubusercontent.com", user, repo, "refs", "heads", "main", ""].join("/");
     const ESP_JSON_URL = RAW_BASE + "ad.json";
     const ESP_IMG_URL  = RAW_BASE + "ad.jpg";
 
@@ -97,17 +99,12 @@
 
         document.getElementById("in-title").value = title;
         document.getElementById("in-desc").value  = desc;
-        if (data.img && data.img.includes("githubusercontent")) {
-          document.getElementById("in-img").value = data.img;
-        }
         buildJson();
         badge.textContent = "LIVE";
       } catch (err) {
         badge.textContent = "CHECK AD.JSON";
         badge.style.background = "#7f1d1d";
         badge.style.color = "#fca5a5";
-        document.getElementById("ad-title").textContent = "ad.json Needs Valid JSON";
-        document.getElementById("ad-desc").textContent  = "Use the helper below to generate & paste valid JSON into ad.json.";
         buildJson();
       }
     }
@@ -140,5 +137,6 @@
 
     loadLiveAd();
   </script>
+
 </body>
 </html>
