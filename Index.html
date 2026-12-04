@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPARK49 Live Cloud Dashboard</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2f81f7;
+      --accent-hover: #58a6ff;
+      --green: #3fb950;
+      --red: #da3633;
+      --red-bg: rgba(218, 54, 51, 0.16);
+      --chip-bg: #21262d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .live-banner {
+      background: var(--red);
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .live-badge {
+      background: #fff;
+      color: var(--red);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      flex-shrink: 0;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    .live-ticker-text {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .container {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 14px;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 16px;
+      flex: 1;
+    }
+
+    @media (max-width: 860px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 9px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+    }
+
+    .status-pill.connected .status-dot {
+      background: var(--green);
+    }
+
+    .status-pill.connected {
+      color: var(--text);
+    }
+
+    label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--accent-hover);
+    }
+
+    button.secondary {
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    button.secondary:hover {
+      border-color: var(--muted);
+    }
+
+    button.danger {
+      background: var(--red);
+    }
+
+    button.success {
+      background: #238636;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-height: 36px;
+      align-content: flex-start;
+    }
+
+    .chip {
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+    }
+
+    .chip.active {
+      background: rgba(47, 129, 247, 0.2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .chip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .chip-tag {
+      color: var(--muted);
+      font-size: 0.74rem;
+    }
+
+    .empty-state {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-style: italic;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .ad-card {
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ad-card:hover {
+      border-color: var(--accent);
+    }
+
+    .ad-card.selected {
+      border-color: var(--green);
+      box-shadow: 0 0 0 1px var(--green);
+    }
+
+    .ad-thumb {
+      width: 100%;
+      height: 84px;
+      object-fit: cover;
+      background: #010409;
+      display: block;
+    }
+
+    .ad-info {
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ad-name {
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ad-size {
+      color: var(--muted);
+      font-size: 0.68rem;
+      flex-shrink: 0;
+    }
+
+    .active-ad-bar {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .active-ad-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .feed {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg-item {
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--panel);
+      border-left: 3px solid var(--accent);
+      font-size: 0.83rem;
+      word-break: break-word;
+    }
+
+    .msg-item.group { border-left-color: var(--green); }
+    .msg-item.notice { border-left-color: var(--red); background: var(--red-bg); }
+    .msg-item.ad { border-left-color: #d29922; }
+
+    .msg-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.71rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .composer-row {
+      display: grid;
+      grid-template-columns: 175px 1fr auto;
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .composer-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .banner-editor {
+      display: flex;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="live-banner">
+    <span class="live-badge">LIVE</span>
+    <div id="liveBannerText" class="live-ticker-text">
+      LIVE: Connect to EMQX Serverless to sync banner, ads &amp; chat...
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="col-stack">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">SPARK49 Cloud Broker</span>
+          <span id="connStatus" class="status-pill">
+            <span class="status-dot"></span>
+            <span id="connLabel">Disconnected</span>
+          </span>
+        </div>
+
+        <div>
+          <label for="brokerUrl">WebSocket URL (WSS Port 8084)</label>
+          <input id="brokerUrl" type="text" value="wss://yf16e90c.ala.asia-southeast1.emqxsl.com:8084/mqtt" />
+        </div>
+
+        <div class="two-col">
+          <div>
+            <label for="mqttUser">Username</label>
+            <input id="mqttUser" type="text" value="Spark49" />
+          </div>
+          <div>
+            <label for="mqttPass">Password</label>
+            <input id="mqttPass" type="password" placeholder="Enter EMQX password" />
+          </div>
+        </div>
+
+        <div>
+          <label for="senderName">Your Display Name</label>
+          <input id="senderName" type="text" value="WebAdmin" />
+        </div>
+
+        <button id="connectBtn" style="width: 100%;" onclick="toggleConnection()">Connect Live</button>
+      </div>
+
+      <div class="card" style="flex: 1;">
+        <div class="card-header">
+          <span class="card-title">Online Nodes (<span id="nodeCount">0</span>)</span>
+          <span style="font-size: 0.72rem; color: var(--muted);">spark49/presence/#</span>
+        </div>
+
+        <div id="chipsContainer" class="chips-wrap">
+          <span class="empty-state">No SPARK49 nodes online yet.</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="col-stack">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">SPARK49 Ad Gallery (<span id="adCount">0</span>)</span>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <a href="https://github.com/spark49ads/SPARK49-ADS/upload/main" target="_blank" style="text-decoration: none;">
+              <button type="button" class="secondary" style="padding: 4px 9px; font-size: 0.74rem;">+ Upload Ad</button>
+            </a>
+            <button type="button" class="secondary" style="padding: 4px 9px; font-size: 0.74rem;" onclick="loadGitHubAds()">Refresh</button>
+          </div>
+        </div>
+
+        <div id="galleryGrid" class="gallery-grid">
+          <span class="empty-state">Loading ads from spark49ads/SPARK49-ADS...</span>
+        </div>
+
+        <div class="active-ad-bar">
+          <div>
+            <label for="selectedAdUrl">Selected / Active Ad URL (Retained • spark49/ads)</label>
+            <input id="selectedAdUrl" type="text" value="https://raw.githubusercontent.com/spark49ads/SPARK49-ADS/main/ad.jpg" placeholder="Select a photo above or paste image URL..." />
+          </div>
+          <div class="active-ad-actions">
+            <button type="button" class="success" onclick="broadcastAd()">Push Ad to Nodes</button>
+            <button type="button" class="secondary" onclick="copyAdUrl()">Copy Raw URL</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="flex: 1;">
+        <div class="card-header">
+          <span class="card-title">SPARK49 Live Comms</span>
+          <button type="button" class="secondary" style="padding: 4px 10px; font-size: 0.74rem;" onclick="clearFeed()">Clear Log</button>
+        </div>
+
+        <div id="messageFeed" class="feed">
+          <div class="empty-state">Connect to monitor spark49/group/all, direct messages, ads, and notices.</div>
+        </div>
+
+        <div>
+          <label for="recipientSelect">Recipient (Tap a contact chip or choose below)</label>
+          <div class="composer-row">
+            <select id="recipientSelect" onchange="syncChipHighlight()">
+              <option value="ALL">📢 All Nodes (Group)</option>
+            </select>
+            <input id="messageInput" type="text" placeholder="Type message to broadcast or DM..." onkeydown="if(event.key==='Enter') sendMessage()" />
+            <button type="button" onclick="sendMessage()">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Global LIVE: Banner Sync</span>
+          <span style="font-size: 0.72rem; color: var(--muted);">Retained • spark49/notice</span>
+        </div>
+        <div class="banner-editor">
+          <input id="noticeInput" type="text" placeholder="Update global red alert ticker across all boards..." onkeydown="if(event.key==='Enter') publishNotice()" />
+          <button type="button" class="danger" onclick="publishNotice()">Update Banner</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const GITHUB_OWNER = "spark49ads";
+    const GITHUB_REPO = "SPARK49-ADS";
+    const GITHUB_BRANCH = "main";
+
+    let client = null;
+    const onlineNodes = new Map();
+
+    window.addEventListener("DOMContentLoaded", loadGitHubAds);
+
+    async function loadGitHubAds() {
+      const grid = document.getElementById("galleryGrid");
+      const countEl = document.getElementById("adCount");
+      grid.innerHTML = `<span class="empty-state">Refreshing gallery from GitHub...</span>`;
+
+      try {
+        const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/?ref=${GITHUB_BRANCH}&t=${Date.now()}`;
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+        const files = await res.json();
+
+        const images = files.filter(f =>
+          f.type === "file" && /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name)
+        );
+
+        countEl.textContent = images.length;
+        grid.innerHTML = "";
+
+        if (images.length === 0) {
+          grid.innerHTML = `<span class="empty-state">No images found in ${GITHUB_REPO}.</span>`;
+          return;
+        }
+
+        const currentUrl = document.getElementById("selectedAdUrl").value.trim();
+
+        images.forEach(file => {
+          const rawUrl = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/${encodeURIComponent(file.name)}`;
+          const kb = (file.size / 1024).toFixed(1) + " KB";
+
+          const card = document.createElement("div");
+          card.className = "ad-card" + (currentUrl === rawUrl ? " selected" : "");
+          card.dataset.url = rawUrl;
+          card.innerHTML = `
+            <img class="ad-thumb" src="${rawUrl}?v=${file.sha.slice(0, 7)}" alt="${escapeHtml(file.name)}" loading="lazy" />
+            <div class="ad-info">
+              <span class="ad-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
+              <span class="ad-size">${kb}</span>
+            </div>
+          `;
+          card.onclick = () => selectAdCard(rawUrl, card);
+          grid.appendChild(card);
+        });
+      } catch (err) {
+        grid.innerHTML = `<span class="empty-state">Could not auto-load list (${escapeHtml(err.message)}). Default ad.jpg ready below.</span>`;
+      }
+    }
+
+    function selectAdCard(rawUrl, cardEl) {
+      document.getElementById("selectedAdUrl").value = rawUrl;
+      document.querySelectorAll(".ad-card").forEach(c => c.classList.remove("selected"));
+      if (cardEl) cardEl.classList.add("selected");
+    }
+
+    function copyAdUrl() {
+      const input = document.getElementById("selectedAdUrl");
+      const url = input.value.trim();
+      if (!url) return;
+      navigator.clipboard?.writeText(url);
+      appendFeed("Ad Gallery", `Copied URL: ${url}`, "ad");
+    }
+
+    function broadcastAd() {
+      if (!client || !client.connected) {
+        alert("Connect to EMQX Cloud Broker first.");
+        return;
+      }
+      const adUrl = document.getElementById("selectedAdUrl").value.trim();
+      if (!adUrl) return;
+
+      client.publish("spark49/ads", adUrl, { retain: true, qos: 1 });
+      appendFeed("Ad Broadcast • spark49/ads", `Pushed active ad: ${adUrl}`, "ad");
+    }
+
+    function setConnectedUI(isConnected, labelText) {
+      const pill = document.getElementById("connStatus");
+      const label = document.getElementById("connLabel");
+      const btn = document.getElementById("connectBtn");
+      pill.classList.toggle("connected", isConnected);
+      label.textContent = labelText;
+      btn.textContent = isConnected ? "Disconnect" : "Connect Live";
+      btn.classList.toggle("danger", isConnected);
+    }
+
+    function toggleConnection() {
+      if (client && client.connected) {
+        client.end(true);
+        setConnectedUI(false, "Disconnected");
+        return;
+      }
+
+      const url = document.getElementById("brokerUrl").value.trim();
+      const username = document.getElementById("mqttUser").value.trim();
+      const password = document.getElementById("mqttPass").value;
+
+      if (!url) return;
+      setConnectedUI(false, "Connecting...");
+
+      client = mqtt.connect(url, {
+        clientId: "spark49_web_" + Math.random().toString(16).slice(2, 8),
+        username: username || undefined,
+        password: password || undefined,
+        clean: true,
+        connectTimeout: 8000,
+        reconnectPeriod: 3000
+      });
+
+      client.on("connect", () => {
+        setConnectedUI(true, "Connected");
+        onlineNodes.clear();
+        renderDirectory();
+
+        client.subscribe([
+          "spark49/presence/#",
+          "spark49/group/all",
+          "spark49/notice",
+          "spark49/ads"
+        ]);
+
+        appendFeed("System", "Connected to EMQX Cloud Broker", "notice");
+      });
+
+      client.on("message", (topic, payloadBuf) => {
+        const payload = payloadBuf.toString();
+
+        if (topic.startsWith("spark49/presence/")) {
+          const deviceId = topic.replace("spark49/presence/", "").trim();
+          if (!deviceId) return;
+
+          if (!payload || payload.trim() === "" || payload.trim().toLowerCase() === "offline") {
+            if (onlineNodes.has(deviceId)) {
+              const removed = onlineNodes.get(deviceId);
+              onlineNodes.delete(deviceId);
+              renderDirectory();
+              appendFeed("Presence", `${removed.name} (${removed.tag}) went offline`, "system");
+            }
+            return;
+          }
+
+          const parsed = parseNodePayload(deviceId, payload);
+          const isNew = !onlineNodes.has(deviceId);
+          onlineNodes.set(deviceId, parsed);
+          renderDirectory();
+
+          if (isNew) {
+            appendFeed("Presence", `${parsed.name} (${parsed.tag}) came online`, "system");
+          }
+          return;
+        }
+
+        if (topic === "spark49/notice") {
+          const bannerText = payload.trim() || "No active global notice.";
+          document.getElementById("liveBannerText").textContent = bannerText;
+          document.getElementById("noticeInput").value = payload.trim();
+          appendFeed("LIVE Notice", bannerText, "notice");
+          return;
+        }
+
+        if (topic === "spark49/ads") {
+          const syncedUrl = payload.trim();
+          if (syncedUrl) {
+            document.getElementById("selectedAdUrl").value = syncedUrl;
+            document.querySelectorAll(".ad-card").forEach(c => {
+              c.classList.toggle("selected", c.dataset.url === syncedUrl);
+            });
+            appendFeed("Active Ad Synced", syncedUrl, "ad");
+          }
+          return;
+        }
+
+        if (topic === "spark49/group/all") {
+          appendFeed("Group • spark49/group/all", formatIncomingChat(payload), "group");
+        }
+      });
+
+      client.on("close", () => {
+        setConnectedUI(false, "Disconnected");
+      });
+
+      client.on("error", (err) => {
+        setConnectedUI(false, "Auth / Conn Error");
+        appendFeed("Error", err.message || "Connection failed. Check EMQX password.", "notice");
+      });
+    }
+
+    function parseNodePayload(deviceId, raw) {
+      let name = deviceId;
+      let tag = "@" + deviceId.slice(-4).toLowerCase();
+
+      try {
+        const obj = JSON.parse(raw);
+        if (obj.name || obj.displayName) name = obj.name || obj.displayName;
+        if (obj.tag) tag = obj.tag.startsWith("@") ? obj.tag : `@${obj.tag}`;
+      } catch (_) {
+        if (raw.includes("|")) {
+          const parts = raw.split("|");
+          name = parts[0].trim() || deviceId;
+          const rawTag = parts[1].trim();
+          tag = rawTag ? (rawTag.startsWith("@") ? rawTag : `@${rawTag}`) : tag;
+        } else if (raw.trim().toLowerCase() !== "online") {
+          name = raw.trim();
+        }
+      }
+      return { id: deviceId, name, tag };
+    }
+
+    function renderDirectory() {
+      const chipsWrap = document.getElementById("chipsContainer");
+      const select = document.getElementById("recipientSelect");
+      const countEl = document.getElementById("nodeCount");
+      const currentSelection = select.value;
+
+      countEl.textContent = onlineNodes.size;
+      chipsWrap.innerHTML = "";
+      select.innerHTML = `<option value="ALL">📢 All Nodes (Group)</option>`;
+
+      if (onlineNodes.size === 0) {
+        chipsWrap.innerHTML = `<span class="empty-state">No SPARK49 nodes online yet.</span>`;
+        return;
+      }
+
+      onlineNodes.forEach((node) => {
+        const chip = document.createElement("div");
+        chip.className = "chip" + (currentSelection === node.id ? " active" : "");
+        chip.dataset.id = node.id;
+        chip.title = `Device ID: ${node.id}`;
+        chip.innerHTML = `
+          <span class="chip-dot"></span>
+          <span>${escapeHtml(node.name)}</span>
+          <span class="chip-tag">${escapeHtml(node.tag)}</span>
+        `;
+        chip.onclick = () => selectRecipient(node.id);
+        chipsWrap.appendChild(chip);
+
+        const opt = document.createElement("option");
+        opt.value = node.id;
+        opt.textContent = `${node.name} (${node.tag})`;
+        select.appendChild(opt);
+      });
+
+      if (onlineNodes.has(currentSelection)) {
+        select.value = currentSelection;
+      }
+    }
+
+    function selectRecipient(deviceId) {
+      const select = document.getElementById("recipientSelect");
+      select.value = select.value === deviceId ? "ALL" : deviceId;
+      syncChipHighlight();
+      document.getElementById("messageInput").focus();
+    }
+
+    function syncChipHighlight() {
+      const selected = document.getElementById("recipientSelect").value;
+      document.querySelectorAll(".chip").forEach((chip) => {
+        chip.classList.toggle("active", chip.dataset.id === selected);
+      });
+    }
+
+    function sendMessage() {
+      if (!client || !client.connected) {
+        alert("Connect to EMQX Cloud Broker first.");
+        return;
+      }
+
+      const input = document.getElementById("messageInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const target = document.getElementById("recipientSelect").value;
+      const alias = document.getElementById("senderName").value.trim() || "WebAdmin";
+
+      if (target === "ALL") {
+        client.publish("spark49/group/all", JSON.stringify({ from: alias, text }));
+      } else {
+        const topic = `spark49/devices/${target}/inbox`;
+        const node = onlineNodes.get(target);
+        client.publish(topic, JSON.stringify({ from: alias, text }));
+        appendFeed(`DM → ${node ? node.name : target}`, text, "dm");
+      }
+
+      input.value = "";
+    }
+
+    function publishNotice() {
+      if (!client || !client.connected) {
+        alert("Connect to EMQX Cloud Broker first.");
+        return;
+      }
+      const noticeText = document.getElementById("noticeInput").value.trim();
+      client.publish("spark49/notice", noticeText, { retain: true, qos: 1 });
+    }
+
+    function formatIncomingChat(raw) {
+      try {
+        const obj = JSON.parse(raw);
+        if (obj.from && obj.text) return `${obj.from}: ${obj.text}`;
+      } catch (_) {}
+      return raw;
+    }
+
+    function appendFeed(label, text, type = "dm") {
+      const feed = document.getElementById("messageFeed");
+      const empty = feed.querySelector(".empty-state");
+      if (empty) empty.remove();
+
+      const item = document.createElement("div");
+      item.className = `msg-item ${type}`;
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+      item.innerHTML = `
+        <div class="msg-meta">
+          <strong>${escapeHtml(label)}</strong>
+          <span>${time}</span>
+        </div>
+        <div>${escapeHtml(text)}</div>
+      `;
+
+      feed.appendChild(item);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function clearFeed() {
+      document.getElementById("messageFeed").innerHTML = "";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
