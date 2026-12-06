@@ -234,10 +234,13 @@
         return;
       }
       statusEl.textContent = "Connecting to EMQX...";
-      const client = mqtt.connect("wss://https://emqxsl.com", {
+            const client = mqtt.connect("wss://https://emqxsl.com", {
+        clientId: "spk_web_" + Math.random().toString(16).slice(2, 8),
+        protocolVersion: 4,
         username: mqttUser,
         password: mqttPass
       });
+
       client.on("connect", () => {
         statusEl.textContent = "Connected — waiting for ESP32 IP...";
         client.subscribe("spark49/ip/latest");
