@@ -226,46 +226,4 @@
     }
 
     function connectNodeMqtt() {
-      const statusEl = document.getElementById("node-ip-status");
-      const credsEl = document.getElementById("mqtt-creds");
-      if (!mqttUser) {
-        statusEl.textContent = "Enter EMQX login once to auto-detect node IP:";
-        credsEl.style.display = "block";
-        return;
-      }
-            statusEl.textContent = "Connecting to EMQX...";
-      try {
-        const brokerUrl = "wss://" + "https://emqxsl.com" + ":8084/mqtt";
-        const client = mqtt.connect(brokerUrl, {
-          clientId: "spk_web_" + Math.random().toString(16).slice(2, 8),
-          protocolVersion: 4,
-          username: mqttUser,
-          password: mqttPass
-        });
-        client.on("connect", () => {
-          statusEl.textContent = "Connected — waiting for ESP32 IP...";
-          client.subscribe("spark49/ip/latest");
-        });
-        client.on("message", (topic, msg) => {
-          const url = msg.toString().trim();
-          if (url.startsWith("http://")) {
-            statusEl.textContent = "Live Node: " + url;
-            const btn = document.getElementById("open-node-btn");
-            btn.href = url;
-            btn.style.display = "inline-block";
-          }
-        });
-        client.on("error", (err) => {
-          statusEl.textContent = "MQTT error: " + (err.message || "check credentials");
-          credsEl.style.display = "block";
-        });
-      } catch (e) {
-        statusEl.textContent = "JS Error: " + e.message;
-      }
-
-
-    connectNodeMqtt();
- loadLiveAd();
-  </script>
-</body>
-</html>
+    const
