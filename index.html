@@ -204,7 +204,52 @@
       });
     }
 
-    loadLiveAd();
+       let mqttUser = localStorage.getItem("spk_u") || "";
+    let mqttPass = localStorage.getItem("spk_p") || "";
+
+    function saveMqttCreds() {
+      mqttUser = document.getElementById("mqtt-u").value.trim();
+      mqttPass = document.getElementById("mqtt-p").value;
+      localStorage.setItem("spk_u", mqttUser);
+      localStorage.setItem("spk_p", mqttPass);
+      document.getElementById("mqtt-creds").style.display = "none";
+      connectNodeMqtt();
+    }
+
+    function connectNodeMqtt() {
+      const statusEl = document.getElementById("node-ip-status");
+      const credsEl = document.getElementById("mqtt-creds");
+      if (!mqttUser) {
+        statusEl.textContent = "Enter EMQX login once to auto-detect node IP:";
+        credsEl.style.display = "block";
+        return;
+      }
+      statusEl.textContent = "Connecting to EMQX...";
+      const client = mqtt.connect("wss://https://emqxsl.com", {
+        username: mqttUser,
+        password: mqttPass
+      });
+      client.on("connect", () => {
+        statusEl.textContent = "Connected — waiting for ESP32 IP...";
+        client.subscribe("spark49/ip/latest");
+      });
+      client.on("message", (topic, msg) => {
+        const url = msg.toString().trim();
+        if (url.startsWith("http://")) {
+          statusEl.textContent = "Live Node: " + url;
+          const btn = document.getElementById("open-node-btn");
+          btn.href = url;
+          btn.style.display = "inline-block";
+        }
+      });
+      client.on("error", () => {
+        statusEl.textContent = "MQTT login failed — check credentials:";
+        credsEl.style.display = "block";
+      });
+    }
+
+    connectNodeMqtt();
+ loadLiveAd();
   </script>
 </body>
 </html>
