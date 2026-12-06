@@ -40,13 +40,22 @@
       <p>Live GitHub Ad Feed &amp; Node Sync Preview</p>
     </div>
     <!-- LIVE NODE LAUNCHER CARD -->
-    <div class="card" style="border-color:#38bdf8;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-      <div>
-        <div class="label" style="margin:0;">SPARK49 Local Node</div>
-        <div id="node-ip-status" style="font-size:0.82rem;color:#94a3b8;margin-top:4px;">Waiting for hotspot IP...</div>
+        <!-- LIVE NODE LAUNCHER CARD -->
+    <div class="card" style="border-color:#38bdf8;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div class="label" style="margin:0;">SPARK49 Local Node</div>
+          <div id="node-ip-status" style="font-size:0.82rem;color:#94a3b8;margin-top:4px;">Waiting for hotspot IP...</div>
+        </div>
+        <a id="open-node-btn" href="#" style="display:none;background:#38bdf8;color:#0f172a;font-weight:700;text-decoration:none;padding:10px 14px;border-radius:8px;font-size:0.85rem;">Open Node UI</a>
       </div>
-      <a id="open-node-btn" href="#" style="display:none;background:#38bdf8;color:#0f172a;font-weight:700;text-decoration:none;padding:10px 14px;border-radius:8px;font-size:0.85rem;">Open Node UI</a>
+      <div id="mqtt-creds" style="display:none;margin-top:10px;">
+        <input id="mqtt-u" placeholder="EMQX Username" />
+        <input id="mqtt-p" type="password" placeholder="EMQX Password" />
+        <button class="btn" onclick="saveMqttCreds()">Connect to Broker</button>
+      </div>
     </div>
+
 
     <!-- LIVE AD PREVIEW CARD -->
     <div class="card">
