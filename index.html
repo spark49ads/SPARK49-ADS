@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SPARK49 Live Ad Preview & Manager</title>
-    <script src="https://jsdelivr.net"></script>
-
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0f172a; color: #f8fafc; padding: 16px; display: flex; justify-content: center; }
@@ -30,7 +28,6 @@
     .hint { font-size: 0.75rem; color: #94a3b8; margin-top: 8px; line-height: 1.4; }
     .code-box { background: #0f172a; border: 1px dashed #475569; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 0.78rem; color: #38bdf8; word-break: break-all; margin-top: 8px; }
     .status { font-size: 0.78rem; color: #34d399; margin-top: 8px; text-align: center; min-height: 18px; }
-    
   </style>
 </head>
 <body>
@@ -39,23 +36,6 @@
       <h1>SPARK49</h1>
       <p>Live GitHub Ad Feed &amp; Node Sync Preview</p>
     </div>
-    <!-- LIVE NODE LAUNCHER CARD -->
-        <!-- LIVE NODE LAUNCHER CARD -->
-    <div class="card" style="border-color:#38bdf8;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <div>
-          <div class="label" style="margin:0;">SPARK49 Local Node</div>
-          <div id="node-ip-status" style="font-size:0.82rem;color:#94a3b8;margin-top:4px;">Waiting for hotspot IP...</div>
-        </div>
-        <a id="open-node-btn" href="#" style="display:none;background:#38bdf8;color:#0f172a;font-weight:700;text-decoration:none;padding:10px 14px;border-radius:8px;font-size:0.85rem;">Open Node UI</a>
-      </div>
-      <div id="mqtt-creds" style="display:none;margin-top:10px;">
-        <input id="mqtt-u" placeholder="EMQX Username" />
-        <input id="mqtt-p" type="password" placeholder="EMQX Password" />
-        <button class="btn" onclick="saveMqttCreds()">Connect to Broker</button>
-      </div>
-    </div>
-
 
     <!-- LIVE AD PREVIEW CARD -->
     <div class="card">
@@ -158,72 +138,56 @@
       reader.readAsDataURL(file);
     }
 
-    async function loadLiveAd() {
-      const badge = document.getElementById("sync-badge");
-      try {
-        const res = await fetch("./ad.json?t=" + Date.now());
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-
-        const title = data.title || "Welcome to SPARK49";
-        const desc  = data.desc  || "Connect locally, discover nearby nodes, and chat across the mesh.";
-
-        document.getElementById("ad-title").textContent = title;
-        document.getElementById("ad-desc").textContent  = desc;
-
-        const imgEl = document.getElementById("ad-img");
-        imgEl.src = "./ad.jpg?t=" + Date.now();
-        imgEl.style.display = "block";
-
-        document.getElementById("in-title").value = title;
-        document.getElementById("in-desc").value  = desc;
-        buildJson();
-        badge.textContent = "LIVE";
-      } catch (err) {
-        badge.textContent = "CHECK AD.JSON";
-        badge.style.background = "#7f1d1d";
-        badge.style.color = "#fca5a5";
-        buildJson();
-      }
-    }
-
     function buildJson() {
-      const obj = {
-        title: document.getElementById("in-title").value.trim(),
-        desc:  document.getElementById("in-desc").value.trim(),
-        img:   document.getElementById("in-img").value.trim()
-      };
-      document.getElementById("json-out").textContent = JSON.stringify(obj);
-    }
-
-    function copySyncUrl() {
-      navigator.clipboard.writeText(ESP_JSON_URL).then(() => {
-        const st = document.getElementById("url-status");
-        st.textContent = "Copied! Paste into your ESP32 Master PIN panel.";
-        setTimeout(() => st.textContent = "", 3000);
-      });
+      const t = document.getElementById("in-title").value.trim() || "SPARK49 Mesh Network";
+      const d = document.getElementById("in-desc").value.trim() || "Offline peer-to-peer chat & local broadcast node.";
+      const i = document.getElementById("in-img").value.trim();
+      const obj = { title: t, desc: d, img: i };
+      document.getElementById("json-out").textContent = JSON.stringify(obj, null, 2);
     }
 
     function copyJson() {
       const text = document.getElementById("json-out").textContent;
       navigator.clipboard.writeText(text).then(() => {
-        const st = document.getElementById("copy-status");
-        st.textContent = "Copied! Now paste into ad.json on GitHub.";
-        setTimeout(() => st.textContent = "", 3000);
+        document.getElementById("copy-status").textContent = "Copied ad.json to clipboard!";
+        setTimeout(() => document.getElementById("copy-status").textContent = "", 2500);
       });
     }
 
-       let mqttUser = localStorage.getItem("spk_u") || "";
-    let mqttPass = localStorage.getItem("spk_p") || "";
-
-    function saveMqttCreds() {
-      mqttUser = document.getElementById("mqtt-u").value.trim();
-      mqttPass = document.getElementById("mqtt-p").value;
-      localStorage.setItem("spk_u", mqttUser);
-      localStorage.setItem("spk_p", mqttPass);
-      document.getElementById("mqtt-creds").style.display = "none";
-      connectNodeMqtt();
+    function copySyncUrl() {
+      navigator.clipboard.writeText(ESP_JSON_URL).then(() => {
+        document.getElementById("url-status").textContent = "Copied ESP32 Sync URL!";
+        setTimeout(() => document.getElementById("url-status").textContent = "", 2500);
+      });
     }
 
-    function connectNodeMqtt() {
-    const
+    async function loadLiveAd() {
+      const badge = document.getElementById("sync-badge");
+      try {
+        const res = await fetch("ad.json?t=" + Date.now());
+        if (!res.ok) throw new Error("Missing ad.json");
+        const data = await res.json();
+        document.getElementById("ad-title").innerHTML = data.title || "SPARK49 Node";
+        document.getElementById("ad-desc").innerHTML = data.desc || "";
+        document.getElementById("in-title").value = data.title || "";
+        document.getElementById("in-desc").value = data.desc || "";
+        if (data.img) {
+          document.getElementById("in-img").value = data.img;
+          const imgEl = document.getElementById("ad-img");
+          imgEl.src = data.img + "?t=" + Date.now();
+          imgEl.style.display = "block";
+        }
+        badge.textContent = "LIVE";
+        buildJson();
+      } catch (e) {
+        badge.textContent = "READY";
+        document.getElementById("ad-title").textContent = "No ad.json found yet";
+        document.getElementById("ad-desc").textContent = "Use the form below to generate and save your first ad.json.";
+        buildJson();
+      }
+    }
+
+    loadLiveAd();
+  </script>
+</body>
+</html>
