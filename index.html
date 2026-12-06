@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SPARK49 Live Ad Preview & Manager</title>
+    <script src="https://unpkg.com"></script>
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0f172a; color: #f8fafc; padding: 16px; display: flex; justify-content: center; }
@@ -28,6 +30,7 @@
     .hint { font-size: 0.75rem; color: #94a3b8; margin-top: 8px; line-height: 1.4; }
     .code-box { background: #0f172a; border: 1px dashed #475569; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 0.78rem; color: #38bdf8; word-break: break-all; margin-top: 8px; }
     .status { font-size: 0.78rem; color: #34d399; margin-top: 8px; text-align: center; min-height: 18px; }
+    
   </style>
 </head>
 <body>
@@ -35,6 +38,14 @@
     <div class="header">
       <h1>SPARK49</h1>
       <p>Live GitHub Ad Feed &amp; Node Sync Preview</p>
+    </div>
+    <!-- LIVE NODE LAUNCHER CARD -->
+    <div class="card" style="border-color:#38bdf8;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div>
+        <div class="label" style="margin:0;">SPARK49 Local Node</div>
+        <div id="node-ip-status" style="font-size:0.82rem;color:#94a3b8;margin-top:4px;">Waiting for hotspot IP...</div>
+      </div>
+      <a id="open-node-btn" href="#" style="display:none;background:#38bdf8;color:#0f172a;font-weight:700;text-decoration:none;padding:10px 14px;border-radius:8px;font-size:0.85rem;">Open Node UI</a>
     </div>
 
     <!-- LIVE AD PREVIEW CARD -->
