@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SPARK49 Live Ad Preview & Manager</title>
-    <script src="https://unpkg.com"></script>
+    <script src="https://jsdelivr.net"></script>
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -233,32 +233,36 @@
         credsEl.style.display = "block";
         return;
       }
-      statusEl.textContent = "Connecting to EMQX...";
-            const client = mqtt.connect("wss://https://emqxsl.com", {
-        clientId: "spk_web_" + Math.random().toString(16).slice(2, 8),
-        protocolVersion: 4,
-        username: mqttUser,
-        password: mqttPass
-      });
+            statusEl.textContent = "Connecting to EMQX...";
+      try {
+        const brokerUrl = "wss://" + "https://emqxsl.com" + ":8084/mqtt";
+        const client = mqtt.connect(brokerUrl, {
+          clientId: "spk_web_" + Math.random().toString(16).slice(2, 8),
+          protocolVersion: 4,
+          username: mqttUser,
+          password: mqttPass
+        });
+        client.on("connect", () => {
+          statusEl.textContent = "Connected — waiting for ESP32 IP...";
+          client.subscribe("spark49/ip/latest");
+        });
+        client.on("message", (topic, msg) => {
+          const url = msg.toString().trim();
+          if (url.startsWith("http://")) {
+            statusEl.textContent = "Live Node: " + url;
+            const btn = document.getElementById("open-node-btn");
+            btn.href = url;
+            btn.style.display = "inline-block";
+          }
+        });
+        client.on("error", (err) => {
+          statusEl.textContent = "MQTT error: " + (err.message || "check credentials");
+          credsEl.style.display = "block";
+        });
+      } catch (e) {
+        statusEl.textContent = "JS Error: " + e.message;
+      }
 
-      client.on("connect", () => {
-        statusEl.textContent = "Connected — waiting for ESP32 IP...";
-        client.subscribe("spark49/ip/latest");
-      });
-      client.on("message", (topic, msg) => {
-        const url = msg.toString().trim();
-        if (url.startsWith("http://")) {
-          statusEl.textContent = "Live Node: " + url;
-          const btn = document.getElementById("open-node-btn");
-          btn.href = url;
-          btn.style.display = "inline-block";
-        }
-      });
-      client.on("error", () => {
-        statusEl.textContent = "MQTT login failed — check credentials:";
-        credsEl.style.display = "block";
-      });
-    }
 
     connectNodeMqtt();
  loadLiveAd();
