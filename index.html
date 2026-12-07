@@ -1,14 +1,31 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SPARK49 Cloud Control</title>
-<script src="https://jsdelivr.net"></script>
+<script src="https://cloudflare.com"></script>
+<script>
+  if (typeof mqtt === 'undefined') {
+    document.write('<script src="https://unpkg.com"><\/script>');
+  }
+  if (typeof mqtt === 'undefined') {
+    document.write('<script src="https://jsdelivr.net"><\/script>');
+  }
+</script>
+
+
 <style>
-  :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --text: #f8fafc; --muted: #94a3b8; --ok: #22c55e; --danger: #ef4444; --banner: #ef71e4; }
-  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; display: flex; justify-content: center; }
+  :root {
+    --bg: #0f172a; --card: #1e293b; --accent: #38bdf8;
+    --text: #f8fafc; --muted: #94a3b8; --ok: #22c55e;
+    --danger: #ef4444; --banner: #ef71e4;
+  }
+  body {
+    font-family: system-ui, sans-serif; background: var(--bg);
+    color: var(--text); margin: 0; padding: 16px;
+    display: flex; justify-content: center;
+  }
   .container { width: 100%; max-width: 540px; }
   .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
   .header-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -20,7 +37,11 @@
   .ad-preview { border: 1px dashed var(--accent); background: rgba(56,189,248,0.08); padding: 12px; border-radius: 10px; margin-bottom: 14px; }
   .ad-img { width: 100%; max-height: 220px; object-fit: contain; background: #0b1120; border-radius: 8px; margin: 6px 0; display: none; }
   label { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
-  input, textarea, button { width: 100%; box-sizing: border-box; padding: 10px; margin-top: 5px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 0.92rem; }
+  input, textarea, button {
+    width: 100%; box-sizing: border-box; padding: 10px; margin-top: 5px;
+    border-radius: 8px; border: 1px solid #334155; background: #0f172a;
+    color: #fff; font-size: 0.92rem;
+  }
   button { background: var(--accent); color: #0f172a; font-weight: 700; border: none; cursor: pointer; margin-top: 10px; }
   .btn-ok { background: var(--ok); color: #052e16; }
   .btn-sub { background: #334155; color: #f8fafc; font-size: 0.8rem; padding: 8px; }
@@ -58,7 +79,7 @@
       <button type="button" class="btn-sub" style="width:auto;margin:0;" onclick="presetPublic()">Public EMQX</button>
     </div>
     <div class="row">
-      <div style="flex:2;"><label>Broker Host</label><input type="text" id="mqtt-host" value="yf16e90c.ala.asia-southeast1.emqxsl.com"></div>
+      <div style="flex:2;"><label>Broker Host</label><input type="text" id="mqtt-host" value="https://emqxsl.com"></div>
       <div style="flex:1;"><label>WSS Port</label><input type="number" id="mqtt-port" value="8084"></div>
     </div>
     <div class="row">
@@ -79,6 +100,7 @@
     <label>Ad Headline</label><input type="text" id="in-ad-title" maxlength="100" placeholder="School & Office Supplies">
     <label>Ad Description</label><textarea id="in-ad-desc" rows="2" maxlength="300" placeholder="Bond paper, notebooks..."></textarea>
     <label>Remote GitHub Ad URL (or OFF)</label><input type="text" id="in-ad-url" maxlength="240" value="https://githubusercontent.com">
+    
     <button type="button" class="btn-ok" onclick="publishAd()">Publish Retained Ad &amp; URL</button>
     <div class="status-txt" id="st-ad"></div>
   </div>
@@ -103,8 +125,19 @@
 <script>
   let client = null;
   const WEB_ID = "WEBADMIN0001";
-  function logConn(t, err) { const e = document.getElementById('conn-log'); e.style.color = err ? '#ef4444' : '#38bdf8'; e.innerText = t; }
-  function setBadge(t, c) { const b = document.getElementById('conn-badge'); b.innerText = t; b.className = 'badge ' + (c || ''); }
+
+  function logConn(t, err) {
+    const e = document.getElementById('conn-log');
+    e.style.color = err ? '#ef4444' : '#38bdf8';
+    e.innerText = t;
+  }
+
+  function setBadge(t, c) {
+    const b = document.getElementById('conn-badge');
+    b.innerText = t;
+    b.className = 'badge ' + (c || '');
+  }
+
   function presetPublic() {
     document.getElementById('mqtt-host').value = 'broker.emqx.io';
     document.getElementById('mqtt-port').value = '8083';
@@ -112,112 +145,182 @@
     document.getElementById('mqtt-pass').value = '';
     connectMqtt();
   }
+
   function connectMqtt() {
-    if (typeof mqtt === 'undefined') { logConn('MQTT script blocked — check internet or Brave Shields.', true); return; }
+    if (typeof mqtt === 'undefined') {
+      logConn('MQTT script blocked — check internet or Brave Shields.', true);
+      return;
+    }
     let host = document.getElementById('mqtt-host').value.trim().replace(/^https?:\/\//i, '').replace(/^wss?:\/\//i, '').replace(/\/.*$/, '');
     const port = parseInt(document.getElementById('mqtt-port').value.trim(), 10) || 8084;
     const user = document.getElementById('mqtt-user').value.trim();
     const pass = document.getElementById('mqtt-pass').value;
     if (!host) { logConn('Enter Broker Host.', true); return; }
+
     document.getElementById('mqtt-host').value = host;
-    localStorage.setItem('spk_host', host); localStorage.setItem('spk_port', String(port));
-    localStorage.setItem('spk_user', user); localStorage.setItem('spk_pass', pass);
+    localStorage.setItem('spk_host', host);
+    localStorage.setItem('spk_port', String(port));
+    localStorage.setItem('spk_user', user);
+    localStorage.setItem('spk_pass', pass);
+
     if (client) { try { client.end(true); } catch (e) {} }
     const proto = (port === 8083 || port === 1883) ? 'ws' : 'wss';
     const url = proto + '://' + host + ':' + port + '/mqtt';
-    setBadge('Connecting...', ''); logConn('Connecting to ' + url + ' ...', false);
+    setBadge('Connecting...', '');
+    logConn('Connecting to ' + url + ' ...', false);
+
     client = mqtt.connect(url, {
       clientId: 'SPARK49-WEB-' + Math.random().toString(16).slice(2, 8),
-      username: user || undefined, password: pass || undefined, reconnectPeriod: 4000, connectTimeout: 10000
+      username: user || undefined,
+      password: pass || undefined,
+      reconnectPeriod: 4000,
+      connectTimeout: 10000
     });
+
     client.on('connect', () => {
-      setBadge('Connected', 'ok'); logConn('Connected to ' + host, false);
+      setBadge('Connected', 'ok');
+      logConn('Connected to ' + host, false);
       client.subscribe(['spark49/notice', 'spark49/ad', 'spark49/group/all', 'spark49/ip/latest']);
     });
-    client.on('error', (err) => { setBadge('Auth / Conn Error', 'err'); logConn('Error: ' + (err && err.message ? err.message : 'Check password/ACL'), true); });
-    client.on('close', () => { if (!client.connected) setBadge('Disconnected', 'err'); });
+
+    client.on('error', (err) => {
+      setBadge('Auth / Conn Error', 'err');
+      logConn('Error: ' + (err && err.message ? err.message : 'Check password/ACL'), true);
+    });
+
+    client.on('close', () => {
+      if (!client.connected) setBadge('Disconnected', 'err');
+    });
+
     client.on('message', (topic, payload) => {
       const raw = payload.toString();
       if (topic === 'spark49/notice') {
-        try { const d = JSON.parse(raw); document.getElementById('live-banner').innerText = 'LIVE: ' + (d.notice || d.msg || raw); } catch (e) { document.getElementById('live-banner').innerText = 'LIVE: ' + raw; }
+        try {
+          const d = JSON.parse(raw);
+          document.getElementById('live-banner').innerText = 'LIVE: ' + (d.notice || d.msg || raw);
+        } catch (e) {
+          document.getElementById('live-banner').innerText = 'LIVE: ' + raw;
+        }
       } else if (topic === 'spark49/ad') {
         try {
           const d = JSON.parse(raw);
           if (d.title) document.getElementById('preview-ad-title').innerHTML = d.title;
           if (d.desc !== undefined) document.getElementById('preview-ad-desc').innerHTML = d.desc;
-          if (d.url !== undefined) { document.getElementById('preview-ad-url').innerText = d.url ? ('Sync URL: ' + d.url) : ''; updatePreviewImg(d.url); }
+          if (d.url !== undefined) {
+            document.getElementById('preview-ad-url').innerText = d.url ? ('Sync URL: ' + d.url) : '';
+            updatePreviewImg(d.url);
+          }
         } catch (e) {}
+      } else if (topic === 'spark49/group/all') {
+        try {
+          const d = JSON.parse(raw);
+          appendChat(d.user || d.from || 'Node', d.msg || raw);
+        } catch (e) {
+          appendChat('Node', raw);
+        }
+      } else if (topic === 'spark49/ip/latest' && raw.startsWith('http://')) {
+        const b = document.getElementById('latest-ip-btn');
+        b.href = raw;
+        b.style.display = 'block';
+      }
+    });
+  }
+  async function updatePreviewImg(url) {
+    const imgEl = document.getElementById('preview-ad-img');
+    if (!url || url.toUpperCase() === 'OFF') { imgEl.style.display = 'none'; return; }
+    if (/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url)) {
+      imgEl.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+      imgEl.style.display = 'block';
+      return;
+    }
+    try {
+      const r = await fetch(url, { cache: 'no-store' });
+      const j = await r.json();
+      if (j.img) {
+        imgEl.src = j.img + '?t=' + Date.now();
+        imgEl.style.display = 'block';
+      }
+    } catch (e) {}
+  }
 
-} else if (topic === 'spark49/group/all') {
-try { const d = JSON.parse(raw); appendChat(d.user || d.from || 'Node', d.msg || raw); } catch (e) { appendChat('Node', raw); }
-} else if (topic === 'spark49/ip/latest' && raw.startsWith('http://')) {
-const b = document.getElementById('latest-ip-btn'); b.href = raw; b.style.display = 'block';
-}
-});
-}
-async function updatePreviewImg(url) {
-const imgEl = document.getElementById('preview-ad-img');
-if (!url || url.toUpperCase() === 'OFF') { imgEl.style.display = 'none'; return; }
-if (/.(jpg|jpeg|png|webp|gif)(?.*)?$/i.test(url)) { imgEl.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(); imgEl.style.display = 'block'; return; }
-try { const r = await fetch(url, { cache: 'no-store' }); const j = await r.json(); if (j.img) { imgEl.src = j.img + '?t=' + Date.now(); imgEl.style.display = 'block'; } } catch (e) {}
-}
-function publishNotice() {
-if (!client || !client.connected) { logConn('Connect MQTT first!', true); return; }
-const notice = document.getElementById('in-notice').value.trim(); if (!notice) return;
-client.publish('spark49/notice', JSON.stringify({ from: WEB_ID, notice }), { retain: true });
-document.getElementById('st-notice').innerText = 'Retained notice published!';
-}
-function publishAd() {
-if (!client || !client.connected) { logConn('Connect MQTT first!', true); return; }
-const title = document.getElementById('in-ad-title').value.trim();
-const desc = document.getElementById('in-ad-desc').value.trim();
-const url = document.getElementById('in-ad-url').value.trim();
-if (!title && !url) { logConn('Enter Ad Title or URL!', true); return; }
-const data = { from: WEB_ID }; if (title) data.title = title; if (desc) data.desc = desc; if (url) data.url = url;
-client.publish('spark49/ad', JSON.stringify(data), { retain: true });
-document.getElementById('st-ad').innerText = 'Retained Ad & URL published!';
-}
-function sendChat() {
-if (!client || !client.connected) { logConn('Connect MQTT first!', true); return; }
-const user = document.getElementById('chat-user').value.trim() || 'Admin';
-const inp = document.getElementById('chat-msg'); const msg = inp.value.trim(); if (!msg) return; inp.value = '';
-client.publish('spark49/group/all', JSON.stringify({ from: WEB_ID, to: 'all', user, msg }), { retain: false });
-appendChat(user, msg);
-}
-function appendChat(u, m) {
-const box = document.getElementById('chat-log'); const d = document.createElement('div'); d.className = 'msg';
-d.textContent = u + ': ' + m; box.appendChild(d); box.scrollTop = box.scrollHeight;
-}
-function prepareAdImage() {
-const file = document.getElementById('img-picker').files[0]; if (!file) return;
-const reader = new FileReader();
-reader.onload = e => {
-const img = new Image();
-img.onload = () => {
-let w = img.width, h = img.height;
-if (w > 640 || h > 640) { const r = Math.min(640 / w, 640 / h); w = Math.round(w * r); h = Math.round(h * r); }
-const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-c.toBlob(blob => {
-const dl = document.getElementById('img-download'); dl.href = URL.createObjectURL(blob);
-document.getElementById('img-info').innerText = 'Ready: ' + w + 'x' + h + 'px (' + (blob.size / 1024).toFixed(1) + ' KB)';
-document.getElementById('img-result').style.display = 'block';
-}, 'image/jpeg', 0.78);
-};
-img.src = e.target.result;
-};
-reader.readAsDataURL(file);
-}
-window.addEventListener('DOMContentLoaded', () => {
-if (localStorage.getItem('spk_host')) document.getElementById('mqtt-host').value = localStorage.getItem('spk_host');
-if (localStorage.getItem('spk_port')) document.getElementById('mqtt-port').value = localStorage.getItem('spk_port');
-if (localStorage.getItem('spk_user')) document.getElementById('mqtt-user').value = localStorage.getItem('spk_user');
-if (localStorage.getItem('spk_pass')) document.getElementById('mqtt-pass').value = localStorage.getItem('spk_pass');
-if (document.getElementById('mqtt-pass').value) connectMqtt();
-});
-  </script>
+  function publishNotice() {
+    if (!client || !client.connected) { logConn('Connect MQTT first!', true); return; }
+    const notice = document.getElementById('in-notice').value.trim();
+    if (!notice) return;
+    client.publish('spark49/notice', JSON.stringify({ from: WEB_ID, notice }), { retain: true });
+    document.getElementById('st-notice').innerText = 'Retained notice published!';
+  }
+
+  function publishAd() {
+    if (!client || !client.connected) { logConn('Connect MQTT first!', true); return; }
+    const title = document.getElementById('in-ad-title').value.trim();
+    const desc = document.getElementById('in-ad-desc').value.trim();
+    const url = document.getElementById('in-ad-url').value.trim();
+    if (!title && !url) { logConn('Enter Ad Title or URL!', true); return; }
+    const data = { from: WEB_ID };
+    if (title) data.title = title;
+    if (desc) data.desc = desc;
+    if (url) data.url = url;
+    client.publish('spark49/ad', JSON.stringify(data), { retain: true });
+    document.getElementById('st-ad').innerText = 'Retained Ad & URL published!';
+  }
+
+  function sendChat() {
+    if (!client || !client.connected) { logConn('Connect MQTT first!', true); return; }
+    const user = document.getElementById('chat-user').value.trim() || 'Admin';
+    const inp = document.getElementById('chat-msg');
+    const msg = inp.value.trim();
+    if (!msg) return;
+    inp.value = '';
+    client.publish('spark49/group/all', JSON.stringify({ from: WEB_ID, to: 'all', user, msg }), { retain: false });
+    appendChat(user, msg);
+  }
+
+  function appendChat(u, m) {
+    const box = document.getElementById('chat-log');
+    const d = document.createElement('div');
+    d.className = 'msg';
+    d.textContent = u + ': ' + m;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function prepareAdImage() {
+    const file = document.getElementById('img-picker').files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > 640 || h > 640) {
+          const r = Math.min(640 / w, 640 / h);
+          w = Math.round(w * r);
+          h = Math.round(h * r);
+        }
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        c.toBlob(blob => {
+          const dl = document.getElementById('img-download');
+          dl.href = URL.createObjectURL(blob);
+          document.getElementById('img-info').innerText = 'Ready: ' + w + 'x' + h + 'px (' + (blob.size / 1024).toFixed(1) + ' KB)';
+          document.getElementById('img-result').style.display = 'block';
+        }, 'image/jpeg', 0.78);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    if (localStorage.getItem('spk_host')) document.getElementById('mqtt-host').value = localStorage.getItem('spk_host');
+    if (localStorage.getItem('spk_port')) document.getElementById('mqtt-port').value = localStorage.getItem('spk_port');
+    if (localStorage.getItem('spk_user')) document.getElementById('mqtt-user').value = localStorage.getItem('spk_user');
+    if (localStorage.getItem('spk_pass')) document.getElementById('mqtt-pass').value = localStorage.getItem('spk_pass');
+    if (document.getElementById('mqtt-pass').value) connectMqtt();
+  });
+</script>
 </body>
 </html>
-
-
-
-
