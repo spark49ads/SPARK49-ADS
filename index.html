@@ -1,193 +1,441 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SPARK49 Live Ad Preview & Manager</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; padding: 16px; display: flex; justify-content: center; }
-    .wrap { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
-    .header { text-align: center; padding: 8px 0; }
-    .header h1 { font-size: 1.25rem; letter-spacing: 2px; color: #38bdf8; }
-    .header p { font-size: 0.8rem; color: #94a3b8; margin-top: 4px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 16px; box-shadow: 0 8px 20px rgba(0,0,0,0.35); }
-    .label { font-size: 0.72rem; font-weight: 700; letter-spacing: 1px; color: #38bdf8; text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-    .badge { background: #064e3b; color: #34d399; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; }
-    .ad-img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 10px; border: 1px solid #334155; margin-bottom: 12px; display: none; background: #0f172a; }
-    .ad-title { font-size: 1.1rem; font-weight: 700; color: #f8fafc; margin-bottom: 4px; }
-    .ad-desc { font-size: 0.88rem; color: #cbd5e1; line-height: 1.45; }
-    label.field { display: block; font-size: 0.78rem; color: #94a3b8; margin: 10px 0 4px; }
-    input, textarea { width: 100%; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; color: #f8fafc; font-size: 0.88rem; }
-    textarea { resize: vertical; min-height: 64px; }
-    .btn { width: 100%; margin-top: 10px; padding: 11px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: block; text-align: center; text-decoration: none; }
-    .btn:active { opacity: 0.85; }
-    .btn-sec { background: #334155; }
-    .btn-green { background: #059669; }
-    .btn-amber { background: #d97706; }
-    .hint { font-size: 0.75rem; color: #94a3b8; margin-top: 8px; line-height: 1.4; }
-    .code-box { background: #0f172a; border: 1px dashed #475569; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 0.78rem; color: #38bdf8; word-break: break-all; margin-top: 8px; }
-    .status { font-size: 0.78rem; color: #34d399; margin-top: 8px; text-align: center; min-height: 18px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPARK49 Cloud Control & Ad Manager</title>
+<script src="https://unpkg.com"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --accent: #38bdf8;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --ok: #22c55e;
+    --danger: #ef4444;
+    --banner: #ef71e4;
+  }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+  }
+  .container { width: 100%; max-width: 540px; }
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+  }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  h2, h3 { margin: 0; color: var(--accent); }
+  .badge {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: rgba(148, 163, 184, 0.2);
+    color: var(--muted);
+  }
+  .badge.ok { background: rgba(34, 197, 94, 0.2); color: var(--ok); }
+  .badge.err { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+  .ticker {
+    background: var(--banner);
+    color: #fff;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  .ad-preview {
+    border: 1px dashed var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  .ad-tag {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .ad-img {
+    width: 100%;
+    max-height: 240px;
+    object-fit: contain;
+    background: #0b1120;
+    border-radius: 8px;
+    margin: 6px 0;
+    display: none;
+  }
+  label { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+  input, textarea, button {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    margin-top: 5px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #0f172a;
+    color: #fff;
+    font-size: 0.92rem;
+  }
+  button {
+    background: var(--accent);
+    color: #0f172a;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+  button:hover { opacity: 0.92; }
+  .btn-ok { background: var(--ok); color: #052e16; }
+  .btn-sub { background: #334155; color: #f8fafc; font-size: 0.8rem; padding: 8px; }
+  .row { display: flex; gap: 8px; }
+  #chat-log {
+    height: 180px;
+    overflow-y: auto;
+    background: #0b1120;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 0.86rem;
+    margin-top: 8px;
+  }
+  .msg { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid #1e293b; }
+  .hint { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+  .status-txt { font-size: 0.78rem; color: var(--ok); margin-top: 6px; }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="header">
-      <h1>SPARK49</h1>
-      <p>Live GitHub Ad Feed &amp; Node Sync Preview</p>
-    </div>
+<div class="container">
 
-    <!-- LIVE AD PREVIEW CARD -->
-    <div class="card">
-      <div class="label">
-        <span>Featured Announcement</span>
-        <span class="badge" id="sync-badge">Loading...</span>
-      </div>
-      <img id="ad-img" class="ad-img" alt="Featured Ad" />
-      <div class="ad-title" id="ad-title">Loading title...</div>
-      <div class="ad-desc" id="ad-desc">Fetching live ad.json...</div>
-    </div>
+  <div class="header-row" style="margin-bottom:12px;">
+    <h2>SPARK49 Cloud Control</h2>
+    <span class="badge" id="conn-badge">Disconnected</span>
+  </div>
 
-    <!-- AUTO PHOTO OPTIMIZER (RESIZE + RENAME TO ad.jpg) -->
-    <div class="card">
-      <div class="label"><span>1. Auto-Prepare Photo for ESP32</span></div>
-      <input type="file" id="photo-picker" accept="image/*" style="display:none;" onchange="preparePhoto(event)" />
-      <button class="btn btn-amber" onclick="document.getElementById('photo-picker').click()">Choose Photo from Gallery</button>
-      <div id="prep-box" style="display:none; margin-top:10px;">
-        <img id="prep-preview" class="ad-img" style="display:block; max-height:220px;" />
-        <div class="status" id="prep-info" style="margin-bottom:6px;"></div>
-        <a id="download-btn" class="btn btn-green" download="ad.jpg">Download Ready ad.jpg</a>
-        <button class="btn btn-sec" onclick="openRepoPath('/upload/main')">Upload ad.jpg to GitHub</button>
-      </div>
-      <div class="hint">Automatically resizes to 800px wide, compresses under 150 KB, and names it <b>ad.jpg</b> for ESP32 LittleFS.</div>
-    </div>
+  <!-- Live Synced Notice Preview -->
+  <div class="ticker" id="live-banner">LIVE: Waiting for MQTT sync...</div>
 
-    <!-- QUICK AD.JSON TEXT MANAGER -->
-    <div class="card">
-      <div class="label"><span>2. Update Ad Title &amp; Text</span></div>
-      <label class="field">Announcement Title</label>
-      <input type="text" id="in-title" placeholder="e.g., School & Office Supplies" oninput="buildJson()" />
+  <!-- Live Synced Ad Preview -->
+  <div class="ad-preview">
+    <div class="ad-tag">Current Retained Cloud Ad (spark49/ad)</div>
+    <img id="preview-ad-img" class="ad-img" alt="Ad Preview">
+    <div style="font-weight:700;font-size:1.02rem;" id="preview-ad-title">SPARK49 Mesh Network</div>
+    <div style="font-size:0.86rem;color:#cbd5e1;margin-top:3px;" id="preview-ad-desc">Waiting for retained payload...</div>
+    <div style="font-size:0.75rem;color:#38bdf8;margin-top:5px;word-break:break-all;" id="preview-ad-url"></div>
+  </div>
 
-      <label class="field">Announcement Description</label>
-      <textarea id="in-desc" placeholder="e.g., Bond paper, notebooks, and essentials available locally!" oninput="buildJson()"></textarea>
-
-      <label class="field">Image URL for ESP32</label>
-      <input type="text" id="in-img" oninput="buildJson()" />
-
-      <div class="code-box" id="json-out"></div>
-      <button class="btn" onclick="copyJson()">Copy ad.json Text</button>
-      <button class="btn btn-sec" onclick="openRepoPath('/edit/main/ad.json')">Open ad.json Editor on GitHub</button>
-      <div class="status" id="copy-status"></div>
-    </div>
-
-    <!-- ONE-TAP ESP32 SYNC URL -->
-    <div class="card">
-      <div class="label"><span>3. ESP32 Node Sync URL</span></div>
-      <div class="code-box" id="esp-url-box"></div>
-      <button class="btn btn-green" onclick="copySyncUrl()">Copy ESP32 Sync URL</button>
-      <div class="status" id="url-status"></div>
+  <!-- Quick Node Launcher -->
+  <div class="card">
+    <h3>Quick Launch Local Node</h3>
+    <div class="row">
+      <a href="http://spark49.local" target="_blank" style="flex:1;text-decoration:none;">
+        <button type="button" class="btn-sub">Open spark49.local</button>
+      </a>
+      <a href="http://192.168.4.1" target="_blank" style="flex:1;text-decoration:none;">
+        <button type="button" class="btn-sub">Open 192.168.4.1</button>
+      </a>
+      <a id="latest-ip-btn" href="#" target="_blank" style="flex:1;text-decoration:none;display:none;">
+        <button type="button" class="btn-ok" style="font-size:0.8rem;padding:8px;">Latest Node IP</button>
+      </a>
     </div>
   </div>
 
-  <script>
-    const user = location.hostname.split(".")[0];
-    const repo = location.pathname.split("/").filter(Boolean)[0];
-    const RAW_BASE = ["https:", "", "raw." + "githubusercontent.com", user, repo, "refs", "heads", "main", ""].join("/");
-    const REPO_URL = ["https:", "", "github.com", user, repo].join("/");
-    const ESP_JSON_URL = RAW_BASE + "ad.json";
-    const ESP_IMG_URL  = RAW_BASE + "ad.jpg";
+  <!-- MQTT WSS Broker Settings -->
+  <div class="card">
+    <div class="header-row">
+      <h3>EMQX / MQTT WebSocket Login</h3>
+      <button type="button" class="btn-sub" style="width:auto;margin:0;" onclick="presetPublic()">Public EMQX</button>
+    </div>
+    <div class="row">
+      <div style="flex:2;">
+        <label>Broker Host (No https://)</label>
+        <input type="text" id="mqtt-host" placeholder="https://emqxsl.com">
+      </div>
+      <div style="flex:1;">
+        <label>WSS Port</label>
+        <input type="number" id="mqtt-port" value="8084">
+      </div>
+    </div>
+    <div class="row">
+      <div style="flex:1;">
+        <label>Username</label>
+        <input type="text" id="mqtt-user" placeholder="Spark49">
+      </div>
+      <div style="flex:1;">
+        <label>Password</label>
+        <input type="password" id="mqtt-pass" placeholder="MQTT Password">
+      </div>
+    </div>
+    <button type="button" onclick="connectMqtt()">Connect &amp; Save Credentials</button>
+    <div class="hint">Note: Browsers use WebSocket TLS port <b>8084</b> (or <b>8083</b> for public broker.emqx.io), while ESP32 uses TCP/TLS port <b>8883</b> (or <b>1883</b>).</div>
+  </div>
 
-    document.getElementById("esp-url-box").textContent = ESP_JSON_URL;
-    document.getElementById("in-img").value = ESP_IMG_URL;
+  <!-- Live Banner Broadcast -->
+  <div class="card">
+    <h3>Push Live System Notice (spark49/notice)</h3>
+    <input type="text" id="in-notice" maxlength="180" placeholder="System Online. New update available...">
+    <button type="button" onclick="publishNotice()">Broadcast Retained Notice</button>
+    <div class="status-txt" id="st-notice"></div>
+  </div>
 
-    function openRepoPath(subpath) {
-      window.open(REPO_URL + subpath, "_blank");
-    }
+  <!-- Cloud Ad + GitHub URL Failsafe Override -->
+  <div class="card">
+    <h3>Push Ad &amp; GitHub URL Override (spark49/ad)</h3>
+    <label>Ad Headline</label>
+    <input type="text" id="in-ad-title" maxlength="100" placeholder="SPARK49 Promo Title">
+    <label>Ad Description</label>
+    <textarea id="in-ad-desc" rows="2" maxlength="300" placeholder="Ad details or announcement..."></textarea>
+    <label>Remote GitHub Ad URL Override (Optional — type OFF to disable GitHub sync)</label>
+    <input type="text" id="in-ad-url" maxlength="240" placeholder="https://githubusercontent.com">
+    <button type="button" class="btn-ok" onclick="publishAd()">Publish Retained Ad &amp; URL to All Nodes</button>
+    <div class="status-txt" id="st-ad"></div>
+  </div>
 
-    function preparePhoto(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const MAX_W = 800;
-          let w = img.width;
-          let h = img.height;
-          if (w > MAX_W) {
-            h = Math.round(h * (MAX_W / w));
-            w = MAX_W;
-          }
-          const canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, w, h);
+  <!-- Photo Ad Compressor for GitHub Upload -->
+  <div class="card">
+    <h3>Prepare Photo Ad for GitHub (ad.jpg)</h3>
+    <div class="hint">Compresses any image under 400 KB (max 640px) so ESP32 LittleFS downloads it reliably.</div>
+    <input type="file" id="img-picker" accept="image/*" onchange="prepareAdImage()">
+    <div id="img-result" style="display:none;margin-top:8px;">
+      <div class="status-txt" id="img-info"></div>
+      <a id="img-download" download="ad.jpg" style="text-decoration:none;">
+        <button type="button" class="btn-sub">Download Compressed ad.jpg</button>
+      </a>
+    </div>
+  </div>
 
-          canvas.toBlob(function(blob) {
-            const url = URL.createObjectURL(blob);
-            const kb = Math.round(blob.size / 1024);
-            document.getElementById("prep-preview").src = url;
-            document.getElementById("download-btn").href = url;
-            document.getElementById("prep-info").textContent = `Ready: ${w}x${h}px (${kb} KB) — named ad.jpg`;
-            document.getElementById("prep-box").style.display = "block";
-          }, "image/jpeg", 0.82);
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
+  <!-- Mesh Group Chat Monitor -->
+  <div class="card">
+    <h3>Global Mesh Group Chat (spark49/group/all)</h3>
+    <div id="chat-log"></div>
+    <div class="row">
+      <input type="text" id="chat-user" style="width:32%;" value="Admin" placeholder="Name">
+      <input type="text" id="chat-msg" placeholder="Message all nodes..." onkeypress="if(event.key==='Enter') sendChat()">
+      <button type="button" style="width:26%;margin-top:5px;" onclick="sendChat()">Send</button>
+    </div>
+  </div>
 
-    function buildJson() {
-      const t = document.getElementById("in-title").value.trim() || "SPARK49 Mesh Network";
-      const d = document.getElementById("in-desc").value.trim() || "Offline peer-to-peer chat & local broadcast node.";
-      const i = document.getElementById("in-img").value.trim();
-      const obj = { title: t, desc: d, img: i };
-      document.getElementById("json-out").textContent = JSON.stringify(obj, null, 2);
-    }
+</div>
 
-    function copyJson() {
-      const text = document.getElementById("json-out").textContent;
-      navigator.clipboard.writeText(text).then(() => {
-        document.getElementById("copy-status").textContent = "Copied ad.json to clipboard!";
-        setTimeout(() => document.getElementById("copy-status").textContent = "", 2500);
-      });
-    }
+<script>
+  let client = null;
+  const WEB_NODE_ID = "WEBADMIN0001";
 
-    function copySyncUrl() {
-      navigator.clipboard.writeText(ESP_JSON_URL).then(() => {
-        document.getElementById("url-status").textContent = "Copied ESP32 Sync URL!";
-        setTimeout(() => document.getElementById("url-status").textContent = "", 2500);
-      });
-    }
+  function loadSavedCreds() {
+    document.getElementById('mqtt-host').value = localStorage.getItem('spk_host') || '';
+    document.getElementById('mqtt-port').value = localStorage.getItem('spk_port') || '8084';
+    document.getElementById('mqtt-user').value = localStorage.getItem('spk_user') || '';
+    document.getElementById('mqtt-pass').value = localStorage.getItem('spk_pass') || '';
+    if (document.getElementById('mqtt-host').value) connectMqtt();
+  }
 
-    async function loadLiveAd() {
-      const badge = document.getElementById("sync-badge");
-      try {
-        const res = await fetch("ad.json?t=" + Date.now());
-        if (!res.ok) throw new Error("Missing ad.json");
-        const data = await res.json();
-        document.getElementById("ad-title").innerHTML = data.title || "SPARK49 Node";
-        document.getElementById("ad-desc").innerHTML = data.desc || "";
-        document.getElementById("in-title").value = data.title || "";
-        document.getElementById("in-desc").value = data.desc || "";
-        if (data.img) {
-          document.getElementById("in-img").value = data.img;
-          const imgEl = document.getElementById("ad-img");
-          imgEl.src = data.img + "?t=" + Date.now();
-          imgEl.style.display = "block";
-        }
-        badge.textContent = "LIVE";
-        buildJson();
-      } catch (e) {
-        badge.textContent = "READY";
-        document.getElementById("ad-title").textContent = "No ad.json found yet";
-        document.getElementById("ad-desc").textContent = "Use the form below to generate and save your first ad.json.";
-        buildJson();
-      }
-    }
+  function presetPublic() {
+    document.getElementById('mqtt-host').value = 'broker.emqx.io';
+    document.getElementById('mqtt-port').value = '8083';
+    document.getElementById('mqtt-user').value = '';
+    document.getElementById('mqtt-pass').value = '';
+  }
 
-    loadLiveAd();
-  </script>
-</body>
-</html>
+  function setBadge(text, cls) {
+    const b = document.getElementById('conn-badge');
+    b.innerText = text;
+    b.className = 'badge ' + (cls || '');
+  }
+
+  function connectMqtt() {
+    let host = document.getElementById('mqtt-host').value.trim().replace(/^https?:\/\//i, '').replace(/^wss?:\/\//i, '').replace(/\/.*$/, '');
+    const port = parseInt(document.getElementById('mqtt-port').value.trim(), 10) || 8084;
+    const user = document.getElementById('mqtt-user').value.trim();
+    const pass = document.getElementById('mqtt-pass').value;
+
+    if (!host) { alert('Enter broker host'); return; }
+    document.getElementById('mqtt-host').value = host;
+
+    localStorage.setItem('spk_host', host);
+    localStorage.setItem('spk_port', String(port));
+    localStorage.setItem('spk_user', user);
+    localStorage.setItem('spk_pass', pass);
+
+    if (client) { try { client.end(true); } catch (e) {} }
+
+Use code with caution.
+const proto = (port === 8083 || port === 1883) ? 'ws' : 'wss';
+const url = ${proto}://${host}:${port}/mqtt;
+setBadge('Connecting...', '');
+client = mqtt.connect(url, {
+clientId: 'SPARK49-WEB-' + Math.random().toString(16).slice(2, 8),
+username: user || undefined,
+password: pass || undefined,
+reconnectPeriod: 4000
+});
+client.on('connect', () => {
+setBadge('Connected', 'ok');
+client.subscribe('spark49/notice');
+client.subscribe('spark49/ad');
+client.subscribe('spark49/group/all');
+client.subscribe('spark49/ip/latest');
+});
+client.on('reconnect', () => setBadge('Reconnecting...', ''));
+client.on('error', () => setBadge('Auth / Conn Error', 'err'));
+client.on('offline', () => setBadge('Offline', 'err'));
+client.on('message', (topic, payload) => {
+const raw = payload.toString();
+if (topic === 'spark49/notice') {
+try {
+const d = JSON.parse(raw);
+const txt = d.notice || d.msg || raw;
+document.getElementById('live-banner').innerText = 'LIVE: ' + txt;
+if (!document.getElementById('in-notice').value) document.getElementById('in-notice').value = txt;
+} catch (e) {
+document.getElementById('live-banner').innerText = 'LIVE: ' + raw;
+}
+} else if (topic === 'spark49/ad') {
+try {
+const d = JSON.parse(raw);
+if (d.title) {
+document.getElementById('preview-ad-title').innerHTML = d.title;
+if (!document.getElementById('in-ad-title').value) document.getElementById('in-ad-title').value = d.title;
+}
+if (d.desc !== undefined) {
+document.getElementById('preview-ad-desc').innerHTML = d.desc;
+if (!document.getElementById('in-ad-desc').value) document.getElementById('in-ad-desc').value = d.desc;
+}
+if (d.url !== undefined) {
+document.getElementById('preview-ad-url').innerText = d.url ? ('Sync URL: ' + d.url) : '';
+if (!document.getElementById('in-ad-url').value) document.getElementById('in-ad-url').value = d.url;
+updatePreviewImageFromUrl(d.url);
+}
+} catch (e) {}
+} else if (topic === 'spark49/group/all') {
+try {
+const d = JSON.parse(raw);
+appendChat(d.user || d.from || 'Node', d.msg || raw);
+} catch (e) {
+appendChat('Node', raw);
+}
+} else if (topic === 'spark49/ip/latest') {
+if (raw.startsWith('http://')) {
+const btn = document.getElementById('latest-ip-btn');
+btn.href = raw;
+btn.style.display = 'block';
+}
+}
+});
+}
+async function updatePreviewImageFromUrl(url) {
+const imgEl = document.getElementById('preview-ad-img');
+if (!url || url.toUpperCase() === 'OFF') { imgEl.style.display = 'none'; return; }
+const lower = url.toLowerCase();
+if (/.(jpg|jpeg|png|webp|gif)(?.*)?$/.test(lower)) {
+imgEl.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+imgEl.style.display = 'block';
+return;
+}
+try {
+const r = await fetch(url, { cache: 'no-store' });
+const j = await r.json();
+if (j.img) {
+imgEl.src = j.img + (j.img.includes('?') ? '&' : '?') + 't=' + Date.now();
+imgEl.style.display = 'block';
+} else {
+imgEl.style.display = 'none';
+}
+} catch (e) {}
+}
+function publishNotice() {
+if (!client || !client.connected) { alert('Connect MQTT first'); return; }
+const notice = document.getElementById('in-notice').value.trim();
+if (!notice) return;
+const payload = JSON.stringify({ from: WEB_NODE_ID, notice });
+client.publish('spark49/notice', payload, { retain: true });
+document.getElementById('st-notice').innerText = 'Retained notice published to all nodes!';
+}
+function publishAd() {
+if (!client || !client.connected) { alert('Connect MQTT first'); return; }
+const title = document.getElementById('in-ad-title').value.trim();
+const desc = document.getElementById('in-ad-desc').value.trim();
+const url = document.getElementById('in-ad-url').value.trim();
+if (!title && !url) { alert('Enter an Ad Title or Remote GitHub URL'); return; }
+const data = { from: WEB_NODE_ID };
+if (title) data.title = title;
+if (desc) data.desc = desc;
+if (url) data.url = url;
+client.publish('spark49/ad', JSON.stringify(data), { retain: true });
+document.getElementById('st-ad').innerText = 'Retained Ad & URL override published to all nodes!';
+}
+function sendChat() {
+if (!client || !client.connected) { alert('Connect MQTT first'); return; }
+const user = document.getElementById('chat-user').value.trim() || 'Admin';
+const input = document.getElementById('chat-msg');
+const msg = input.value.trim();
+if (!msg) return;
+input.value = '';
+const payload = JSON.stringify({ from: WEB_NODE_ID, to: 'all', user, msg });
+client.publish('spark49/group/all', payload, { retain: false });
+appendChat(user, msg);
+}
+function appendChat(user, msg) {
+const box = document.getElementById('chat-log');
+const div = document.createElement('div');
+div.className = 'msg';
+div.innerHTML = <b>${esc(user)}</b>: ${esc(msg)};
+box.appendChild(div);
+box.scrollTop = box.scrollHeight;
+}
+function esc(s) {
+return String(s).replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+}
+function prepareAdImage() {
+const file = document.getElementById('img-picker').files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = e => {
+const img = new Image();
+img.onload = () => {
+let w = img.width, h = img.height;
+const maxDim = 640;
+if (w > maxDim || h > maxDim) {
+const r = Math.min(maxDim / w, maxDim / h);
+w = Math.round(w * r);
+h = Math.round(h * r);
+}
+const canvas = document.createElement('canvas');
+canvas.width = w;
+canvas.height = h;
+canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+canvas.toBlob(blob => {
+const kb = (blob.size / 1024).toFixed(1);
+const dl = document.getElementById('img-download');
+dl.href = URL.createObjectURL(blob);
+document.getElementById('img-info').innerText = Ready: ${w}x${h}px (${kb} KB) — upload this file as ad.jpg to GitHub.;
+document.getElementById('img-result').style.display = 'block';
+}, 'image/jpeg', 0.78);
+};
+img.src = e.target.result;
+};
+reader.readAsDataURL(file);
+}
+window.addEventListener('DOMContentLoaded', loadSavedCreds);
+
+
+
+
