@@ -277,9 +277,10 @@
 
     if (client) { try { client.end(true); } catch (e) {} }
 
-Use code with caution.
+
 const proto = (port === 8083 || port === 1883) ? 'ws' : 'wss';
-const url = ${proto}://${host}:${port}/mqtt;
+const url = `${proto}://${host}:${port}/mqtt`;
+
 setBadge('Connecting...', '');
 client = mqtt.connect(url, {
 clientId: 'SPARK49-WEB-' + Math.random().toString(16).slice(2, 8),
