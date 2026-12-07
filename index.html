@@ -318,13 +318,28 @@
     client.connect();
   }
 
-  async function updatePreviewImg(url) {
+    async function updatePreviewImg(url) {
     const imgEl = document.getElementById('preview-ad-img');
     if (!url || url.toUpperCase() === 'OFF') { imgEl.style.display = 'none'; return; }
-    if (/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url)) { imgEl.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(); imgEl.style.display = 'block'; return; }
-    try { const r = await fetch(url, { cache: 'no-store' }); const j = await r.json(); if (j.img) { imgEl.src = j.img + '?t=' + Date.now(); imgEl.style.display = 'block'; } } catch (e) {}
+    if (/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url)) {
+      imgEl.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+      imgEl.style.display = 'block';
+      return;
+    }
+    try {
+      const bust = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+      const r = await fetch(bust);
+      const j = await r.json();
+      if (j.title) document.getElementById('preview-ad-title').innerText = j.title;
+      if (j.desc) document.getElementById('preview-ad-desc').innerText = j.desc;
+      if (j.img) {
+        imgEl.src = j.img + (j.img.includes('?') ? '&' : '?') + 't=' + Date.now();
+        imgEl.style.display = 'block';
+      }
+    } catch (e) {}
   }
 
+  
   function publishNotice() {
     if (!client || !client.connected) { logConn('Connect MQTT first!', true); return; }
     const notice = document.getElementById('in-notice').value.trim(); if (!notice) return;
