@@ -4,17 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SPARK49 Cloud Control</title>
-<script src="https://cloudflare.com"></script>
-<script>
-  if (typeof mqtt === 'undefined') {
-    document.write('<script src="https://unpkg.com"><\/script>');
-  }
-  if (typeof mqtt === 'undefined') {
-    document.write('<script src="https://jsdelivr.net"><\/script>');
-  }
-</script>
-
-
 <style>
   :root {
     --bg: #0f172a; --card: #1e293b; --accent: #38bdf8;
@@ -79,7 +68,7 @@
       <button type="button" class="btn-sub" style="width:auto;margin:0;" onclick="presetPublic()">Public EMQX</button>
     </div>
     <div class="row">
-      <div style="flex:2;"><label>Broker Host</label><input type="text" id="mqtt-host" value="https://emqxsl.com"></div>
+      <div style="flex:2;"><label>Broker Host</label><input type="text" id="mqtt-host" value="yf16e90c.ala.asia-southeast1.emqxsl.com"></div>
       <div style="flex:1;"><label>WSS Port</label><input type="number" id="mqtt-port" value="8084"></div>
     </div>
     <div class="row">
@@ -100,7 +89,6 @@
     <label>Ad Headline</label><input type="text" id="in-ad-title" maxlength="100" placeholder="School & Office Supplies">
     <label>Ad Description</label><textarea id="in-ad-desc" rows="2" maxlength="300" placeholder="Bond paper, notebooks..."></textarea>
     <label>Remote GitHub Ad URL (or OFF)</label><input type="text" id="in-ad-url" maxlength="240" value="https://githubusercontent.com">
-    
     <button type="button" class="btn-ok" onclick="publishAd()">Publish Retained Ad &amp; URL</button>
     <div class="status-txt" id="st-ad"></div>
   </div>
@@ -122,21 +110,140 @@
     </div>
   </div>
 </div>
+
+//
+
 <script>
+  // Zero-dependency native WebSocket MQTT 3.1.1 implementation
+  class MiniMqtt {
+    constructor(url, opts) {
+      this.url = url;
+      this.opts = opts || {};
+      this.ws = null;
+      this.connected = false;
+      this.pktId = 1;
+      this.pingTimer = null;
+      this.onConnect = () => {};
+      this.onMessage = () => {};
+      this.onError = () => {};
+      this.onClose = () => {};
+    }
+    encStr(s) {
+      const b = new TextEncoder().encode(s);
+      const out = new Uint8Array(2 + b.length);
+      out[0] = (b.length >> 8) & 0xff;
+      out[1] = b.length & 0xff;
+      out.set(b, 2);
+      return out;
+    }
+    encLen(len) {
+      const out = [];
+      do {
+        let d = len % 128;
+        len = Math.floor(len / 128);
+        if (len > 0) d |= 0x80;
+        out.push(d);
+      } while (len > 0);
+      return new Uint8Array(out);
+    }
+    buildPkt(typeByte, bodyParts) {
+      let total = 0;
+      for (const p of bodyParts) total += p.length;
+      const rem = this.encLen(total);
+      const pkt = new Uint8Array(1 + rem.length + total);
+      pkt[0] = typeByte;
+      pkt.set(rem, 1);
+      let off = 1 + rem.length;
+      for (const p of bodyParts) { pkt.set(p, off); off += p.length; }
+      return pkt;
+    }
+    connect() {
+      this.ws = new WebSocket(this.url, ['mqtt']);
+      this.ws.binaryType = 'arraybuffer';
+      this.ws.onopen = () => {
+        const cid = this.opts.clientId || ('SPK-' + Math.random().toString(16).slice(2, 8));
+        const user = this.opts.username || '';
+        const pass = this.opts.password || '';
+        let flags = 0x02; // Clean session
+        if (user) flags |= 0x80;
+        if (pass) flags |= 0x40;
+        const vh = new Uint8Array([0x00, 0x04, 77, 81, 84, 84, 0x04, flags, 0x00, 30]);
+        const parts = [vh, this.encStr(cid)];
+        if (user) parts.push(this.encStr(user));
+        if (pass) parts.push(this.encStr(pass));
+        this.ws.send(this.buildPkt(0x10, parts));
+      };
+      this.ws.onmessage = (ev) => {
+        const buf = new Uint8Array(ev.data);
+        let idx = 0;
+        while (idx < buf.length) {
+          const hdr = buf[idx++];
+          const type = hdr >> 4;
+          let mult = 1, remLen = 0, digit = 0;
+          do {
+            digit = buf[idx++];
+            remLen += (digit & 127) * mult;
+            mult *= 128;
+          } while ((digit & 128) !== 0 && idx < buf.length);
+          const body = buf.subarray(idx, idx + remLen);
+          idx += remLen;
+          if (type === 2) { // CONNACK
+            if (body[1] === 0) {
+              this.connected = true;
+              this.pingTimer = setInterval(() => {
+                if (this.connected && this.ws.readyState === 1) this.ws.send(new Uint8Array([0xc0, 0x00]));
+              }, 20000);
+              this.onConnect();
+            } else {
+              const codes = { 1:'Bad protocol', 2:'ID rejected', 3:'Server unavailable', 4:'Bad username/password', 5:'Not authorized' };
+              this.onError(new Error(codes[body[1]] || ('CONNACK code ' + body[1])));
+              this.ws.close();
+            }
+          } else if (type === 3) { // PUBLISH
+            const qos = (hdr >> 1) & 0x03;
+            const tLen = (body[0] << 8) | body[1];
+            const topic = new TextDecoder().decode(body.subarray(2, 2 + tLen));
+            let pOff = 2 + tLen;
+            if (qos > 0) pOff += 2;
+            const payload = new TextDecoder().decode(body.subarray(pOff));
+            this.onMessage(topic, payload);
+          }
+        }
+      };
+      this.ws.onerror = () => this.onError(new Error('WebSocket blocked or unreachable'));
+      this.ws.onclose = () => {
+        this.connected = false;
+        if (this.pingTimer) clearInterval(this.pingTimer);
+        this.onClose();
+      };
+    }
+    subscribe(topics) {
+      if (!this.connected) return;
+      const id = this.pktId++;
+      const parts = [new Uint8Array([(id >> 8) & 0xff, id & 0xff])];
+      for (const t of topics) { parts.push(this.encStr(t)); parts.push(new Uint8Array([0x00])); }
+      this.ws.send(this.buildPkt(0x82, parts));
+    }
+    publish(topic, msg, retain) {
+      if (!this.connected) return;
+      const hdr = 0x30 | (retain ? 0x01 : 0x00);
+      const pay = new TextEncoder().encode(msg);
+      this.ws.send(this.buildPkt(hdr, [this.encStr(topic), pay]));
+    }
+    end() {
+      this.connected = false;
+      if (this.pingTimer) clearInterval(this.pingTimer);
+      try { if (this.ws) this.ws.close(); } catch (e) {}
+    }
+  }
+
+//
+
   let client = null;
   const WEB_ID = "WEBADMIN0001";
 
-  function logConn(t, err) {
-    const e = document.getElementById('conn-log');
-    e.style.color = err ? '#ef4444' : '#38bdf8';
-    e.innerText = t;
-  }
-
-  function setBadge(t, c) {
-    const b = document.getElementById('conn-badge');
-    b.innerText = t;
-    b.className = 'badge ' + (c || '');
-  }
+  function logConn(t, err) { const e = document.getElementById('conn-log'); e.style.color = err ? '#ef4444' : '#38bdf8'; e.innerText = t; }
+  function setBadge(t, c) { const b = document.getElementById('conn-badge'); b.innerText = t; b.className = 'badge ' + (c || ''); }
 
   function presetPublic() {
     document.getElementById('mqtt-host').value = 'broker.emqx.io';
@@ -147,10 +254,6 @@
   }
 
   function connectMqtt() {
-    if (typeof mqtt === 'undefined') {
-      logConn('MQTT script blocked — check internet or Brave Shields.', true);
-      return;
-    }
     let host = document.getElementById('mqtt-host').value.trim().replace(/^https?:\/\//i, '').replace(/^wss?:\/\//i, '').replace(/\/.*$/, '');
     const port = parseInt(document.getElementById('mqtt-port').value.trim(), 10) || 8084;
     const user = document.getElementById('mqtt-user').value.trim();
@@ -163,44 +266,37 @@
     localStorage.setItem('spk_user', user);
     localStorage.setItem('spk_pass', pass);
 
-    if (client) { try { client.end(true); } catch (e) {} }
+    if (client) client.end();
     const proto = (port === 8083 || port === 1883) ? 'ws' : 'wss';
     const url = proto + '://' + host + ':' + port + '/mqtt';
     setBadge('Connecting...', '');
     logConn('Connecting to ' + url + ' ...', false);
 
-    client = mqtt.connect(url, {
+    client = new MiniMqtt(url, {
       clientId: 'SPARK49-WEB-' + Math.random().toString(16).slice(2, 8),
-      username: user || undefined,
-      password: pass || undefined,
-      reconnectPeriod: 4000,
-      connectTimeout: 10000
+      username: user,
+      password: pass
     });
 
-    client.on('connect', () => {
+    client.onConnect = () => {
       setBadge('Connected', 'ok');
       logConn('Connected to ' + host, false);
       client.subscribe(['spark49/notice', 'spark49/ad', 'spark49/group/all', 'spark49/ip/latest']);
-    });
+    };
 
-    client.on('error', (err) => {
+    client.onError = (err) => {
       setBadge('Auth / Conn Error', 'err');
-      logConn('Error: ' + (err && err.message ? err.message : 'Check password/ACL'), true);
-    });
+      logConn('Error: ' + err.message, true);
+    };
 
-    client.on('close', () => {
+    client.onClose = () => {
       if (!client.connected) setBadge('Disconnected', 'err');
-    });
+    };
 
-    client.on('message', (topic, payload) => {
-      const raw = payload.toString();
+    client.onMessage = (topic, raw) => {
       if (topic === 'spark49/notice') {
-        try {
-          const d = JSON.parse(raw);
-          document.getElementById('live-banner').innerText = 'LIVE: ' + (d.notice || d.msg || raw);
-        } catch (e) {
-          document.getElementById('live-banner').innerText = 'LIVE: ' + raw;
-        }
+        try { const d = JSON.parse(raw); document.getElementById('live-banner').innerText = 'LIVE: ' + (d.notice || d.msg || raw); }
+        catch (e) { document.getElementById('live-banner').innerText = 'LIVE: ' + raw; }
       } else if (topic === 'spark49/ad') {
         try {
           const d = JSON.parse(raw);
@@ -212,42 +308,27 @@
           }
         } catch (e) {}
       } else if (topic === 'spark49/group/all') {
-        try {
-          const d = JSON.parse(raw);
-          appendChat(d.user || d.from || 'Node', d.msg || raw);
-        } catch (e) {
-          appendChat('Node', raw);
-        }
+        try { const d = JSON.parse(raw); appendChat(d.user || d.from || 'Node', d.msg || raw); }
+        catch (e) { appendChat('Node', raw); }
       } else if (topic === 'spark49/ip/latest' && raw.startsWith('http://')) {
-        const b = document.getElementById('latest-ip-btn');
-        b.href = raw;
-        b.style.display = 'block';
+        const b = document.getElementById('latest-ip-btn'); b.href = raw; b.style.display = 'block';
       }
-    });
+    };
+
+    client.connect();
   }
+
   async function updatePreviewImg(url) {
     const imgEl = document.getElementById('preview-ad-img');
     if (!url || url.toUpperCase() === 'OFF') { imgEl.style.display = 'none'; return; }
-    if (/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url)) {
-      imgEl.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
-      imgEl.style.display = 'block';
-      return;
-    }
-    try {
-      const r = await fetch(url, { cache: 'no-store' });
-      const j = await r.json();
-      if (j.img) {
-        imgEl.src = j.img + '?t=' + Date.now();
-        imgEl.style.display = 'block';
-      }
-    } catch (e) {}
+    if (/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(url)) { imgEl.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(); imgEl.style.display = 'block'; return; }
+    try { const r = await fetch(url, { cache: 'no-store' }); const j = await r.json(); if (j.img) { imgEl.src = j.img + '?t=' + Date.now(); imgEl.style.display = 'block'; } } catch (e) {}
   }
 
   function publishNotice() {
     if (!client || !client.connected) { logConn('Connect MQTT first!', true); return; }
-    const notice = document.getElementById('in-notice').value.trim();
-    if (!notice) return;
-    client.publish('spark49/notice', JSON.stringify({ from: WEB_ID, notice }), { retain: true });
+    const notice = document.getElementById('in-notice').value.trim(); if (!notice) return;
+    client.publish('spark49/notice', JSON.stringify({ from: WEB_ID, notice }), true);
     document.getElementById('st-notice').innerText = 'Retained notice published!';
   }
 
@@ -257,54 +338,35 @@
     const desc = document.getElementById('in-ad-desc').value.trim();
     const url = document.getElementById('in-ad-url').value.trim();
     if (!title && !url) { logConn('Enter Ad Title or URL!', true); return; }
-    const data = { from: WEB_ID };
-    if (title) data.title = title;
-    if (desc) data.desc = desc;
-    if (url) data.url = url;
-    client.publish('spark49/ad', JSON.stringify(data), { retain: true });
+    const data = { from: WEB_ID }; if (title) data.title = title; if (desc) data.desc = desc; if (url) data.url = url;
+    client.publish('spark49/ad', JSON.stringify(data), true);
     document.getElementById('st-ad').innerText = 'Retained Ad & URL published!';
   }
 
   function sendChat() {
     if (!client || !client.connected) { logConn('Connect MQTT first!', true); return; }
     const user = document.getElementById('chat-user').value.trim() || 'Admin';
-    const inp = document.getElementById('chat-msg');
-    const msg = inp.value.trim();
-    if (!msg) return;
-    inp.value = '';
-    client.publish('spark49/group/all', JSON.stringify({ from: WEB_ID, to: 'all', user, msg }), { retain: false });
+    const inp = document.getElementById('chat-msg'); const msg = inp.value.trim(); if (!msg) return; inp.value = '';
+    client.publish('spark49/group/all', JSON.stringify({ from: WEB_ID, to: 'all', user, msg }), false);
     appendChat(user, msg);
   }
 
   function appendChat(u, m) {
-    const box = document.getElementById('chat-log');
-    const d = document.createElement('div');
-    d.className = 'msg';
-    d.textContent = u + ': ' + m;
-    box.appendChild(d);
-    box.scrollTop = box.scrollHeight;
+    const box = document.getElementById('chat-log'); const d = document.createElement('div'); d.className = 'msg';
+    d.textContent = u + ': ' + m; box.appendChild(d); box.scrollTop = box.scrollHeight;
   }
 
   function prepareAdImage() {
-    const file = document.getElementById('img-picker').files[0];
-    if (!file) return;
+    const file = document.getElementById('img-picker').files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = e => {
       const img = new Image();
       img.onload = () => {
         let w = img.width, h = img.height;
-        if (w > 640 || h > 640) {
-          const r = Math.min(640 / w, 640 / h);
-          w = Math.round(w * r);
-          h = Math.round(h * r);
-        }
-        const c = document.createElement('canvas');
-        c.width = w;
-        c.height = h;
-        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        if (w > 640 || h > 640) { const r = Math.min(640 / w, 640 / h); w = Math.round(w * r); h = Math.round(h * r); }
+        const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
         c.toBlob(blob => {
-          const dl = document.getElementById('img-download');
-          dl.href = URL.createObjectURL(blob);
+          const dl = document.getElementById('img-download'); dl.href = URL.createObjectURL(blob);
           document.getElementById('img-info').innerText = 'Ready: ' + w + 'x' + h + 'px (' + (blob.size / 1024).toFixed(1) + ' KB)';
           document.getElementById('img-result').style.display = 'block';
         }, 'image/jpeg', 0.78);
