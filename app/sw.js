@@ -1,4 +1,5 @@
-const CACHE_NAME = 'spark49-cloud-pwa-v1';
+const CACHE_NAME = 'spark49-cloud-pwa-v3';
+
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
