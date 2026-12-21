@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#00e5ff" />
+  <title>SPARK49 Smart Connect</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://unpkg.com"></script>
+  <style>
+    :root { --bg:#0b0f17; --card:#131a26; --accent:#00e5ff; --ok:#00e676; --text:#eef4ff; --muted:#8fa3bf; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:18px; }
+    .card { width:100%; max-width:420px; background:var(--card); border:1px solid rgba(0,229,255,.22); border-radius:20px; padding:22px; box-shadow:0 16px 40px rgba(0,0,0,.45); }
+    .hdr { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+    h1 { font-size:1.2rem; letter-spacing:.4px; }
+    .sub { font-size:.82rem; color:var(--muted); }
+    .pill { display:inline-block; padding:5px 10px; border-radius:999px; font-size:.75rem; font-weight:600; background:rgba(0,229,255,.12); color:var(--accent); margin-bottom:14px; }
+    .row { display:flex; flex-direction:column; gap:10px; margin:14px 0; }
+    input { width:100%; padding:12px 14px; border-radius:12px; border:1px solid #263349; background:#0d131d; color:var(--text); font-size:.95rem; }
+    button { width:100%; padding:13px; border:none; border-radius:12px; font-size:.95rem; font-weight:700; cursor:pointer; transition:.15s; }
+    .btn-primary { background:var(--accent); color:#041017; }
+    .btn-secondary { background:#1d283a; color:var(--text); border:1px solid #2e3f5b; }
+    .btn-ok { background:var(--ok); color:#04170c; }
+    button:active { transform:scale(.98); }
+    .status { margin-top:12px; padding:11px; border-radius:12px; background:#0d131d; font-size:.82rem; color:var(--muted); line-height:1.45; word-break:break-word; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <svg width="44" height="44" viewBox="0 0 512 512" style="border-radius:12px;flex-shrink:0"><rect width="512" height="512" rx="112" fill="#0d131d"/><circle cx="256" cy="256" r="185" fill="none" stroke="#00e5ff" stroke-width="24" stroke-opacity="0.25"/><path d="M278 96L148 276h104l-18 140 130-180H260l18-140z" fill="#00e5ff"/></svg>
+      <div>
+        <h1>SPARK49 Smart Connect</h1>
+        <div class="sub">Cloud PWA & Live Hotspot Handoff</div>
+      </div>
+    </div>
+
+    <div id="mqtt-pill" class="pill">Initializing Bridge...</div>
+
+    <div class="row">
+      <input id="unit-id" placeholder="Unit ID (e.g. SPARK49_UNIT01)" />
+      <input id="last-ip" placeholder="Live Device IP (auto-updated)" />
+    </div>
+
+    <div class="row">
+      <button id="btn-open-unit" class="btn-primary">Open SPARK49 Control UI</button>
+      <button id="btn-install" class="btn-ok hidden">Install SPARK49 App</button>
+      <button id="btn-notify" class="btn-secondary">Enable Push Alerts</button>
+      <button id="btn-connect-mqtt" class="btn-secondary">Connect Live MQTT Bridge</button>
+    </div>
+
+    <div id="log" class="status">Ready. Tap Enable Push Alerts and Install SPARK49 App on Android Chrome.</div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const unitInput = document.getElementById('unit-id');
+    const ipInput = document.getElementById('last-ip');
+    const logEl = document.getElementById('log');
+    const pillEl = document.getElementById('mqtt-pill');
+    const installBtn = document.getElementById('btn-install');
+    let deferredPrompt = null;
+    let mqttClient = null;
+    let swReg = null;
+
+    if (params.get('unit')) localStorage.setItem('sp49_unit', params.get('unit'));
+    if (params.get('ip')) localStorage.setItem('sp49_ip', params.get('ip'));
+
+    unitInput.value = localStorage.getItem('sp49_unit') || 'SPARK49';
+    ipInput.value = localStorage.getItem('sp49_ip') || 'http://192.168.4.1';
+
+    unitInput.addEventListener('change', () => localStorage.setItem('sp49_unit', unitInput.value.trim()));
+    ipInput.addEventListener('change', () => localStorage.setItem('sp49_ip', ipInput.value.trim()));
+
+    function setLog(msg) { logEl.textContent = msg; }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').then((reg) => { swReg = reg; }).catch(() => {});
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.remove('hidden');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.classList.add('hidden');
+    });
+
+    document.getElementById('btn-open-unit').addEventListener('click', () => {
+      let target = ipInput.value.trim() || 'http://192.168.4.1';
+      if (!target.startsWith('http')) target = 'http://' + target;
+      localStorage.setItem('sp49_ip', target);
+      window.location.href = target + '/';
+    });
+
+    function triggerAlert(title, body, targetUrl) {
+      if (Notification.permission !== 'granted') return;
+      if (swReg && swReg.showNotification) {
+        swReg.showNotification(title, { body, data: { url: targetUrl } });
+      } else {
+        const n = new Notification(title, { body });
+        n.onclick = () => { window.location.href = targetUrl; };
+      }
+    }
+
+    document.getElementById('btn-notify').addEventListener('click', async () => {
+      if (!('Notification' in window)) {
+        setLog('Notifications are not supported in this browser.');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      setLog(perm === 'granted'
+        ? 'Push alerts enabled! Keep this app open or installed to receive live IP updates.'
+        : 'Notification permission blocked in browser settings.');
+    });
+
+    function connectMqtt() {
+      if (typeof mqtt === 'undefined') {
+        pillEl.textContent = 'Offline (Cached PWA)';
+        return;
+      }
+      const unit = (unitInput.value.trim() || 'SPARK49').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const topicBase = 'spark49/' + unit + '/#';
+      if (mqttClient) { try { mqttClient.end(true); } catch (_) {} }
+
+      pillEl.textContent = 'Connecting MQTT...';
+      const brokerUrl = 'wss://' + 'https://hivemq.com';
+      mqttClient = mqtt.connect(brokerUrl, {
+        clientId: 'sp49_pwa_' + Math.random().toString(16).slice(2, 8),
+        clean: true,
+        reconnectPeriod: 4000
+      });
+
+      mqttClient.on('connect', () => {
+        pillEl.textContent = 'Live Bridge: ' + unit;
+        mqttClient.subscribe(topicBase);
+        setLog('Listening on spark49/' + unit + '/# for live hotspot IP and chat alerts.');
+      });
+
+      mqttClient.on('message', (topic, payload) => {
+        try {
+          const data = JSON.parse(payload.toString());
+          if (topic.endsWith('/online') && data.ip) {
+            const url = data.ip.startsWith('http') ? data.ip : 'http://' + data.ip;
+            ipInput.value = url;
+            localStorage.setItem('sp49_ip', url);
+            setLog('Unit online at ' + url + ' — tap Open SPARK49 Control UI.');
+            triggerAlert(unit + ' is Online', 'Tap to open control panel at ' + url, url + '/');
+          } else if (topic.endsWith('/chat')) {
+            const target = ipInput.value.trim() || 'http://192.168.4.1';
+            setLog('New message from ' + (data.from || 'Unit') + ': ' + (data.msg || ''));
+            triggerAlert('New SPARK49 Message', (data.from || 'Unit') + ': ' + (data.msg || ''), target + '/');
+          }
+        } catch (_) {}
+      });
+
+      mqttClient.on('error', () => { pillEl.textContent = 'MQTT Reconnecting...'; });
+    }
+
+    document.getElementById('btn-connect-mqtt').addEventListener('click', connectMqtt);
+    if (navigator.onLine) connectMqtt();
+    else pillEl.textContent = 'Offline Mode (Saved IP Ready)';
+  </script>
+</body>
+</html>
