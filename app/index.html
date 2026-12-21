@@ -16,7 +16,8 @@
     h1 { font-size:1.2rem; letter-spacing:.4px; }
     .sub { font-size:.82rem; color:var(--muted); }
     .pill { display:inline-block; padding:5px 10px; border-radius:999px; font-size:.75rem; font-weight:600; background:rgba(0,229,255,.12); color:var(--accent); margin-bottom:14px; }
-    .row { display:flex; flex-direction:column; gap:10px; margin:14px 0; }
+    .row { display:flex; flex-direction:column; gap:8px; margin:14px 0; }
+    label { font-size:.75rem; color:var(--muted); margin-top:4px; font-weight:600; }
     input { width:100%; padding:12px 14px; border-radius:12px; border:1px solid #263349; background:#0d131d; color:var(--text); font-size:.95rem; }
     button { width:100%; padding:13px; border:none; border-radius:12px; font-size:.95rem; font-weight:700; cursor:pointer; transition:.15s; }
     .btn-primary { background:var(--accent); color:#041017; }
@@ -33,35 +34,38 @@
       <svg width="44" height="44" viewBox="0 0 512 512" style="border-radius:12px;flex-shrink:0"><rect width="512" height="512" rx="112" fill="#0d131d"/><circle cx="256" cy="256" r="185" fill="none" stroke="#00e5ff" stroke-width="24" stroke-opacity="0.25"/><path d="M278 96L148 276h104l-18 140 130-180H260l18-140z" fill="#00e5ff"/></svg>
       <div>
         <h1>SPARK49 Smart Connect</h1>
-        <div class="sub">EMQX Cloud PWA & Live Hotspot Handoff</div>
+        <div class="sub">Live Hotspot & Mesh Push Launcher</div>
       </div>
     </div>
 
-    <div id="mqtt-pill" class="pill">Initializing Bridge...</div>
+    <div id="mqtt-pill" class="pill">Connecting Bridge...</div>
 
     <div class="row">
-      <input id="unit-id" placeholder="Unit ID (e.g. SPARK49_UNIT01)" />
-      <input id="last-ip" placeholder="Live Device IP (auto-updated)" />
-      <input id="mqtt-user" placeholder="EMQX Username" />
-      <input id="mqtt-pass" type="password" placeholder="EMQX Password" />
+      <label for="unit-id">SPARK49 Registered ID</label>
+      <input id="unit-id" placeholder="Registered ID (e.g. Darkman)" />
+      <label for="last-ip">Live Device IP Address</label>
+      <input id="last-ip" placeholder="http://192.168.4.1" />
     </div>
 
     <div class="row">
       <button id="btn-open-unit" class="btn-primary">Open SPARK49 Control UI</button>
       <button id="btn-install" class="btn-ok hidden">Install SPARK49 App</button>
       <button id="btn-notify" class="btn-secondary">Enable Push Alerts</button>
-      <button id="btn-connect-mqtt" class="btn-secondary">Connect EMQX Bridge</button>
+      <button id="btn-connect-mqtt" class="btn-secondary">Reconnect Live Bridge</button>
     </div>
 
-    <div id="log" class="status">Ready. Enter your EMQX credentials and tap Connect EMQX Bridge.</div>
+    <div id="log" class="status">Ready. Tap Enable Push Alerts to get notified when your unit comes online.</div>
   </div>
 
   <script>
+    // Hardcoded EMQX Cloud Credentials
+    const EMQX_HOST = 'yf16e90c.ala.asia-southeast1' + '.emqxsl.com';
+    const EMQX_USER = 'Spark49';
+    const EMQX_PASS = 'YOUR_EMQX_PASSWORD'; // <-- Replace with your 4-character password
+
     const params = new URLSearchParams(window.location.search);
     const unitInput = document.getElementById('unit-id');
     const ipInput = document.getElementById('last-ip');
-    const userInput = document.getElementById('mqtt-user');
-    const passInput = document.getElementById('mqtt-pass');
     const logEl = document.getElementById('log');
     const pillEl = document.getElementById('mqtt-pill');
     const installBtn = document.getElementById('btn-install');
@@ -72,15 +76,14 @@
     if (params.get('unit')) localStorage.setItem('sp49_unit', params.get('unit'));
     if (params.get('ip')) localStorage.setItem('sp49_ip', params.get('ip'));
 
-    unitInput.value = localStorage.getItem('sp49_unit') || 'SPARK49';
+    unitInput.value = localStorage.getItem('sp49_unit') || 'Darkman';
     ipInput.value = localStorage.getItem('sp49_ip') || 'http://192.168.4.1';
-    userInput.value = localStorage.getItem('sp49_user') || '';
-    passInput.value = localStorage.getItem('sp49_pass') || '';
 
-    unitInput.addEventListener('change', () => localStorage.setItem('sp49_unit', unitInput.value.trim()));
+    unitInput.addEventListener('change', () => {
+      localStorage.setItem('sp49_unit', unitInput.value.trim());
+      connectMqtt();
+    });
     ipInput.addEventListener('change', () => localStorage.setItem('sp49_ip', ipInput.value.trim()));
-    userInput.addEventListener('change', () => localStorage.setItem('sp49_user', userInput.value.trim()));
-    passInput.addEventListener('change', () => localStorage.setItem('sp49_pass', passInput.value));
 
     function setLog(msg) { logEl.textContent = msg; }
 
@@ -126,7 +129,7 @@
       }
       const perm = await Notification.requestPermission();
       setLog(perm === 'granted'
-        ? 'Push alerts enabled! Keep this app open or installed to receive live IP updates.'
+        ? 'Push alerts enabled! You will be notified when your unit comes online.'
         : 'Notification permission blocked in browser settings.');
     });
 
@@ -135,26 +138,17 @@
         pillEl.textContent = 'Offline (Cached PWA)';
         return;
       }
-      const user = userInput.value.trim();
-      const pass = passInput.value;
-      if (!user || !pass) {
-        pillEl.textContent = 'Enter EMQX Credentials';
-        setLog('Enter your EMQX Username and Password above, then tap Connect EMQX Bridge.');
-        return;
-      }
-
-      const unit = (unitInput.value.trim() || 'SPARK49').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const unit = (unitInput.value.trim() || 'Darkman').replace(/[^a-zA-Z0-9_-]/g, '_');
       const topicBase = 'spark49/' + unit + '/#';
       if (mqttClient) { try { mqttClient.end(true); } catch (_) {} }
 
-      pillEl.textContent = 'Connecting EMQX...';
-      const emqxHost = 'yf16e90c.ala.asia-southeast1' + '.emqxsl.com';
-      const brokerUrl = 'wss://' + emqxHost + ':8084/mqtt';
+      pillEl.textContent = 'Connecting Bridge...';
+      const brokerUrl = 'wss://' + EMQX_HOST + ':8084/mqtt';
 
       mqttClient = mqtt.connect(brokerUrl, {
         clientId: 'sp49_pwa_' + Math.random().toString(16).slice(2, 8),
-        username: user,
-        password: pass,
+        username: EMQX_USER,
+        password: EMQX_PASS,
         clean: true,
         reconnectPeriod: 4000
       });
@@ -162,7 +156,7 @@
       mqttClient.on('connect', () => {
         pillEl.textContent = 'EMQX Live: ' + unit;
         mqttClient.subscribe(topicBase);
-        setLog('Connected to Spar49broker! Listening on spark49/' + unit + '/#');
+        setLog('Connected! Listening for ' + unit + ' hotspot IP and mesh alerts.');
       });
 
       mqttClient.on('message', (topic, payload) => {
@@ -172,7 +166,7 @@
             const url = data.ip.startsWith('http') ? data.ip : 'http://' + data.ip;
             ipInput.value = url;
             localStorage.setItem('sp49_ip', url);
-            setLog('Unit online at ' + url + ' — tap Open SPARK49 Control UI.');
+            setLog(unit + ' is online at ' + url + ' — tap Open SPARK49 Control UI.');
             triggerAlert(unit + ' is Online', 'Tap to open control panel at ' + url, url + '/');
           } else if (topic.endsWith('/chat')) {
             const target = ipInput.value.trim() || 'http://192.168.4.1';
@@ -182,15 +176,14 @@
         } catch (_) {}
       });
 
-      mqttClient.on('error', (err) => {
-        pillEl.textContent = 'EMQX Auth / Network Error';
-        setLog('EMQX error: ' + (err && err.message ? err.message : 'Check username/password'));
+      mqttClient.on('error', () => {
+        pillEl.textContent = 'Reconnecting Bridge...';
       });
     }
 
     document.getElementById('btn-connect-mqtt').addEventListener('click', connectMqtt);
-    if (navigator.onLine && userInput.value && passInput.value) connectMqtt();
-    else pillEl.textContent = navigator.onLine ? 'Ready (Enter EMQX Login)' : 'Offline Mode';
+    if (navigator.onLine) connectMqtt();
+    else pillEl.textContent = 'Offline Mode (Saved IP Ready)';
   </script>
 </body>
 </html>
