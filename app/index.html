@@ -185,10 +185,7 @@
     if (navigator.onLine) connectMqtt();
     else pillEl.textContent = 'Offline Mode (Saved IP Ready)';
 
-          mqttClient.on('error', (err) => {
-        pillEl.textContent = 'Reconnecting Bridge...';
-        setLog('MQTT Error: ' + (err && err.message ? err.message : 'Check EMQX host/password'));
-      });
+          
 
   </script>
 </body>
