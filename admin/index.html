@@ -92,25 +92,46 @@ $('cur-pass').value = localStorage.getItem('adm_pass') || '1522';
 
 function setLog(msg) { $('log').textContent = msg; }
 
-function renderUnits() {
-  const keys = Object.keys(units);
-  if (!keys.length) {
-    $('unit-list').textContent = 'No online units detected yet...';
-    return;
-  }
-  $('unit-list').innerHTML = keys.map(u => {
-    const info = units[u];
-    return `<div class="unit-item" onclick="selectUnit('${u}')">
-      <div><strong>${u}</strong><div style="font-size:.75rem;color:#94a3b8;">IP: ${info.ip || '?'}</div></div>
-      <span style="font-size:.74rem;color:#00e676;font-weight:700;">ONLINE</span>
-    </div>`;
-  }).join('');
-}
+    function renderUnits() {
+      const keys = Object.keys(units);
+      if (!keys.length) {
+        $('unit-list').textContent = 'No online units detected yet...';
+        return;
+      }
+      $('unit-list').innerHTML = keys.map(u => {
+        const info = units[u];
+        const rawIp = (info.ip || '').replace(/^https?:\/\//, '');
+        return `<div class="unit-item" onclick="selectUnit('${u}')">
+          <div><strong>${u}</strong><div style="font-size:.75rem;color:#94a3b8;">IP: ${rawIp || '?'}</div></div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:.72rem;color:#00e676;font-weight:700;">ONLINE</span>
+            ${rawIp ? `<button type="button" onclick="openUnitIp('${rawIp}',event)" style="width:auto;padding:4px 8px;font-size:.7rem;border-radius:6px;background:#00e5ff;color:#041017;font-weight:700;">Open</button>` : ''}
+            <button type="button" onclick="clearUnit('${u}',event)" style="width:auto;padding:4px 8px;font-size:.7rem;border-radius:6px;background:#263349;color:#fca5a5;">Clear</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
 
-window.selectUnit = function(u) {
-  $('tgt-unit').value = u;
-  setLog('Selected target unit: ' + u);
-};
+    window.openUnitIp = function(ip, ev) {
+      if (ev) ev.stopPropagation();
+      window.open('http://' + ip + '/', '_blank');
+    };
+
+    window.clearUnit = function(u, ev) {
+      if (ev) ev.stopPropagation();
+      if (client && client.connected) {
+        client.publish('spark49/' + u + '/online', '', { retain: true });
+        delete units[u];
+        renderUnits();
+        setLog('Cleared retained topic for: ' + u);
+      }
+    };
+
+    window.selectUnit = function(u) {
+      $('tgt-unit').value = u;
+      setLog('Selected target unit: ' + u);
+    };
+
 
 $('btn-connect').addEventListener('click', () => {
   if (typeof mqtt === 'undefined') {
