@@ -9,7 +9,6 @@
   <link rel="manifest" href="../app/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <script src="https://unpkg.com"></script>
-  
 
   <style>
     :root { --bg:#0b0f17; --card:#131a26; --accent:#00e5ff; --ok:#00e676; --warn:#ffab00; --text:#f1f5f9; --muted:#94a3b8; }
@@ -118,13 +117,12 @@
     let client = null;
     const units = {};
 
-const cleanHost = (v) => v.trim().replace(new RegExp('^(mqtts?|wss?|https?):\\/\\/'), '').replace(new RegExp('\\/.*$'), '');
-const savedHost = localStorage.getItem('adm_host');
-$('cur-host').value = (savedHost && savedHost.includes('.ala.')) ? savedHost : ('yf16e90c.ala.asia-southeast1.' + 'emqxsl.com');
-$('cur-port').value = localStorage.getItem('adm_port') || '8084';
-$('cur-user').value = localStorage.getItem('adm_user') || 'Spark49';
-$('cur-pass').value = localStorage.getItem('adm_pass') || '1522';
-
+    const cleanHost = (v) => v.trim().replace(new RegExp('^(mqtts?|wss?|https?):\\/\\/'), '').replace(new RegExp('\\/.*$'), '');
+    const savedHost = localStorage.getItem('adm_host');
+    $('cur-host').value = (savedHost && savedHost.includes('.ala.')) ? savedHost : ('yf16e90c.ala.asia-southeast1.' + 'emqxsl.com');
+    $('cur-port').value = localStorage.getItem('adm_port') || '8084';
+    $('cur-user').value = localStorage.getItem('adm_user') || 'Spark49';
+    $('cur-pass').value = localStorage.getItem('adm_pass') || '1522';
 
     function setLog(msg) { $('log').textContent = msg; }
 
@@ -172,8 +170,7 @@ $('cur-pass').value = localStorage.getItem('adm_pass') || '1522';
         setLog('Internet required to load MQTT WebSocket library.');
         return;
       }
- const host = cleanHost($('cur-host').value);
-
+      const host = cleanHost($('cur-host').value);
       const port = $('cur-port').value.trim() || '8084';
       const username = $('cur-user').value.trim();
       const password = $('cur-pass').value;
@@ -181,12 +178,11 @@ $('cur-pass').value = localStorage.getItem('adm_pass') || '1522';
       localStorage.setItem('adm_host', host);
       localStorage.setItem('adm_port', port);
       localStorage.setItem('adm_user', username);
-      localStorage.setItem('adm_pass', password);
 
-      if (client) { try { client.end(true); } catch (e) {} }
-      $('conn-pill').textContent = 'Connecting...';
-      $('conn-pill').style.color = '#ffab00';
-
+localStorage.setItem('adm_pass', password);
+if (client) { try { client.end(true); } catch (e) {} }
+$('conn-pill').textContent = 'Connecting...';
+$('conn-pill').style.color = '#ffab00';
 setLog('Connecting to wss://' + host + ':' + port + '/mqtt ...');
 client = mqtt.connect('wss://' + host + ':' + port + '/mqtt', {
 username,
@@ -242,7 +238,5 @@ setLog('Sent remote switch command to ' + cmdTopic + '. Waiting for ACK...');
 });
 
 
-  </script>
-</body>
-</html>
+
 
