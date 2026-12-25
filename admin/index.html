@@ -244,7 +244,7 @@ const payload = JSON.stringify({ cmd: 'set_mqtt', pin, host, port, user, pass })
 client.publish(cmdTopic, payload, { qos: 1 });
 setLog('Sent remote switch command to ' + cmdTopic + '. Waiting for ACK...');
 });
-setTimeout(connectBridge, 300);
+setTimeout(connectBridge, 400);
 
   </script>
 </body>
