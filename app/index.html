@@ -254,7 +254,7 @@ handleLiveIpUpdate(data.ip);
         } else if (topic.endsWith('/chat') && data.text) {
           const sender = data.sender || 'Mesh User';
           setLog('New message from ' + sender + ': ' + data.text);
-          triggerAlert('ORBIS: ' + sender, data.text, ipInput.value || 'http://192.168.4');
+          triggerAlert('ORBIS: ' + sender, data.text, ipInput.value || 'http://192.168.4.1');
         }
 
 }
