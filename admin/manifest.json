@@ -1,0 +1,16 @@
+{
+  "name": "ORBIS Admin Bridge",
+  "short_name": "ORBIS Admin",
+  "start_url": "/SPARK49-ADS/admin/",
+  "scope": "/SPARK49-ADS/admin/",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "icons": [
+    {
+      "src": "../icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
