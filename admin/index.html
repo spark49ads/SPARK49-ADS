@@ -9,6 +9,8 @@
   <link rel="manifest" href="../app/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <script src="https://unpkg.com"></script>
+  
+
   <style>
     :root { --bg:#0b0f17; --card:#131a26; --accent:#00e5ff; --ok:#00e676; --warn:#ffab00; --text:#f1f5f9; --muted:#94a3b8; }
     * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
@@ -116,10 +118,13 @@
     let client = null;
     const units = {};
 
-    $('cur-host').value = localStorage.getItem('adm_host') || 'https://emqxsl.com';
-    $('cur-port').value = localStorage.getItem('adm_port') || '8084';
-    $('cur-user').value = localStorage.getItem('adm_user') || 'Spark49';
-    $('cur-pass').value = localStorage.getItem('adm_pass') || '1522';
+const cleanHost = (v) => v.trim().replace(new RegExp('^(mqtts?|wss?|https?):\\/\\/'), '').replace(new RegExp('\\/.*$'), '');
+const savedHost = localStorage.getItem('adm_host');
+$('cur-host').value = (savedHost && savedHost.includes('.ala.')) ? savedHost : ('yf16e90c.ala.asia-southeast1.' + 'emqxsl.com');
+$('cur-port').value = localStorage.getItem('adm_port') || '8084';
+$('cur-user').value = localStorage.getItem('adm_user') || 'Spark49';
+$('cur-pass').value = localStorage.getItem('adm_pass') || '1522';
+
 
     function setLog(msg) { $('log').textContent = msg; }
 
@@ -167,7 +172,8 @@
         setLog('Internet required to load MQTT WebSocket library.');
         return;
       }
-      const host = $('cur-host').value.trim().replace(/^(mqtts?|wss?|https?):\/\//, '').replace(/\/.*$/, '');
+ const host = cleanHost($('cur-host').value);
+
       const port = $('cur-port').value.trim() || '8084';
       const username = $('cur-user').value.trim();
       const password = $('cur-pass').value;
@@ -221,7 +227,7 @@ return;
 }
 const unit = $('tgt-unit').value.trim().replace(/\s+/g, '_');
 const pin = $('tgt-pin').value.trim();
-const host = $('new-host').value.trim().replace(/^(mqtts?|wss?|https?):///, '').replace(//.*$/, '');
+const host = cleanHost($('new-host').value);
 const port = parseInt($('new-port').value.trim() || '8883', 10);
 const user = $('new-user').value.trim();
 const pass = $('new-pass').value;
