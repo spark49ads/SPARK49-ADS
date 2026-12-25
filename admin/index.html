@@ -137,7 +137,9 @@
       }
       $('unit-list').innerHTML = keys.map(u => {
         const info = units[u];
-        const rawIp = (info.ip || '').replace(/^https?:\/\//, '');
+        
+        const rawIp = (info.ip || '').replace('http://', '').replace('https://', '');
+
         return '<div class="unit-item" onclick="selectUnit(\'' + u + '\')">'
           + '<div><strong>' + u + '</strong><div style="font-size:.75rem;color:#94a3b8;">IP: ' + (rawIp || '?') + '</div></div>'
           + '<div style="display:flex;align-items:center;gap:6px;">'
@@ -240,6 +242,9 @@ client.publish(cmdTopic, payload, { qos: 1 });
 setLog('Sent remote switch command to ' + cmdTopic + '. Waiting for ACK...');
 });
 
+  </script>
+</body>
+</html>
 
 
 
