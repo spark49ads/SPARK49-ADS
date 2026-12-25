@@ -248,11 +248,15 @@
 try { data = JSON.parse(raw); } catch (e) { data = { text: raw }; }
 if (topic.endsWith('/online') && data.ip) {
 handleLiveIpUpdate(data.ip);
-triggerAlert(${unit} Hotspot Online, Tap to open ORBIS UI at ${data.ip}, http://${data.ip}/);
-} else if (topic.endsWith('/chat') && data.text) {
-const sender = data.sender || 'Mesh User';
-setLog(New message from ${sender}: ${data.text});
-triggerAlert(ORBIS: ${sender}, data.text, ipInput.value || '192.168.4');
+        if (topic.endsWith('/online') && data.ip) {
+          handleLiveIpUpdate(data.ip);
+          triggerAlert(unit + ' Hotspot Online', 'Tap to open ORBIS UI at ' + data.ip, 'http://' + data.ip + '/');
+        } else if (topic.endsWith('/chat') && data.text) {
+          const sender = data.sender || 'Mesh User';
+          setLog('New message from ' + sender + ': ' + data.text);
+          triggerAlert('ORBIS: ' + sender, data.text, ipInput.value || 'http://192.168.4');
+        }
+
 }
 });
 mqttClient.on('offline', () => {
