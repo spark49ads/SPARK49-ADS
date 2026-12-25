@@ -31,8 +31,11 @@
   </style>
 </head>
 <body>
-          <svg width="44" height="44" viewBox="55 5 130 115" style="border-radius:12px;flex-shrink:0;background:#08101c;border:1px solid rgba(0,229,255,.25);">
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+      <svg width="44" height="44" viewBox="55 5 130 115" style="border-radius:12px;flex-shrink:0;background:#08101c;border:1px solid rgba(0,229,255,.25);">
         <defs>
+    <defs>
           <linearGradient id="orbisCyan" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#00e5ff"/>
             <stop offset="100%" stop-color="#0284c7"/>
@@ -107,8 +110,7 @@
 
     <div id="log" class="status">Ready. Connect to your active EMQX broker to manage remote units.</div>
   </div>
-
-<script>
+  </script>
 const $ = id => document.getElementById(id);
 let client = null;
 const units = {};
