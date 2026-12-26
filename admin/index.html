@@ -1,0 +1,277 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>ORBIS Admin Bridge</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="theme-color" content="#0b1120">
+
+    <script>
+    (function loadMqtt(urls, i) {
+      if (i >= urls.length) return;
+      var s = document.createElement('script');
+      s.src = urls[i];
+      s.onload = function() { if (typeof connectBridge === 'function') connectBridge(); };
+      s.onerror = function() { loadMqtt(urls, i + 1); };
+      document.head.appendChild(s);
+        })([
+      'https://' + 'cdn.jsdelivr.net' + '/npm/mqtt/dist/mqtt.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js',
+      'https://' + 'unpkg.com' + '/mqtt/dist/mqtt.min.js'
+       ], 0);
+
+  
+  </script>
+
+  <style>
+    :root { --bg:#0b0f17; --card:#131a26; --accent:#00e5ff; --ok:#00e676; --warn:#ffab00; --text:#f1f5f9; --muted:#94a3b8; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; padding:14px; display:flex; justify-content:center; }
+    .card { width:100%; max-width:460px; background:var(--card); border:1px solid rgba(0,229,255,.22); border-radius:20px; padding:18px; }
+    .hdr { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+    .hdr svg { width:44px; height:44px; border-radius:12px; flex-shrink:0; background:#08101c; border:1px solid rgba(0,229,255,.25); }
+    h1 { font-size:1.15rem; color:var(--accent); margin:0; }
+    .sub { font-size:.8rem; color:var(--muted); margin-top:2px; }
+    .pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:.74rem; font-weight:700; background:#1e293b; margin-bottom:12px; }
+    .sec { border-top:1px solid #263349; padding-top:12px; margin-top:12px; }
+    .lbl { font-size:.74rem; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:6px; letter-spacing:.5px; }
+    .row { display:flex; flex-direction:column; gap:8px; }
+    .grid2 { display:grid; grid-template-columns:1fr 110px; gap:8px; }
+    input { width:100%; padding:11px 12px; border-radius:10px; border:1px solid #263349; background:#0d131d; color:var(--text); font-size:.9rem; }
+    button { width:100%; padding:12px; border:none; border-radius:11px; font-size:.92rem; font-weight:700; cursor:pointer; }
+    .btn-primary { background:var(--accent); color:#041017; }
+    .btn-sec { background:#1d283a; color:var(--text); border:1px solid #2e3f5b; }
+    .unit-item { display:flex; justify-content:space-between; align-items:center; padding:9px 11px; background:#0d131d; border:1px solid #263349; border-radius:10px; margin-bottom:6px; cursor:pointer; }
+    .unit-item:hover { border-color:var(--accent); }
+    .status { margin-top:10px; padding:10px; border-radius:10px; background:#0d131d; font-size:.8rem; color:var(--muted); word-break:break-word; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="hdr">
+      <svg viewBox="55 5 130 115">
+        <defs>
+          <linearGradient id="orbisCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00e5ff"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+          <linearGradient id="orbisBlue" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#1d4ed8"/>
+            <stop offset="100%" stop-color="#0ea5e9"/>
+          </linearGradient>
+          <linearGradient id="bantayanGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+            <stop offset="0%" stop-color="#00c6ff"/>
+            <stop offset="100%" stop-color="#155eef"/>
+          </linearGradient>
+        </defs>
+        <path d="M 122 20 A 44 44 0 0 1 163 68" fill="none" stroke="url(#orbisBlue)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M 159 86 A 44 44 0 0 1 106 105" fill="none" stroke="url(#orbisBlue)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M 96 42 C 122 14, 158 10, 165 24" fill="none" stroke="url(#orbisBlue)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M 88 94 C 74 86, 78 68, 92 50" fill="none" stroke="url(#orbisBlue)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M 134 21 A 44 44 0 0 0 80 56" fill="none" stroke="url(#orbisCyan)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M 80 68 A 44 44 0 0 0 112 103" fill="none" stroke="url(#orbisCyan)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M 165 24 C 172 36, 162 58, 146 76" fill="none" stroke="url(#orbisCyan)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M 118 98 C 96 108, 78 106, 76 92" fill="none" stroke="url(#orbisCyan)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M 117 31 L 122 33 L 126 42 L 129 53 L 132 64 L 136 73 L 142 79 L 143 84 L 138 87 L 132 88 L 128 86 L 123 87 L 118 90 L 114 91 L 112 88 L 115 84 L 111 80 L 109 74 L 106 67 L 103 61 L 102 57 L 105 54 L 107 49 L 110 42 L 113 34 Z" fill="url(#bantayanGrad)"/>
+        <circle cx="91" cy="34" r="5.5" fill="#08101c" stroke="#00d2ff" stroke-width="3.5"/>
+        <circle cx="145" cy="77" r="5.5" fill="#08101c" stroke="#00d2ff" stroke-width="3.5"/>
+        <circle cx="151" cy="95" r="5.5" fill="#08101c" stroke="#1d4ed8" stroke-width="3.5"/>
+      </svg>
+      <div>
+        <h1>ORBIS Admin Bridge</h1>
+        <div class="sub">Remote Fleet &amp; Out-of-Band MQTT Switcher</div>
+      </div>
+    </div>
+
+    <div id="conn-pill" class="pill">Disconnected</div>
+
+    <div class="lbl">1. Current Bridge Broker (WSS)</div>
+    <div class="row">
+      <div class="grid2">
+        <input id="cur-host" placeholder="Current Broker Host" />
+        <input id="cur-port" type="number" placeholder="WSS Port (8084)" />
+      </div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr;">
+        <input id="cur-user" placeholder="Username" />
+        <input id="cur-pass" type="password" placeholder="Password" />
+      </div>
+      <button id="btn-connect" class="btn-primary">Connect Admin Bridge</button>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">2. Live Online Units (Tap to Select)</div>
+      <div id="unit-list" style="font-size:.82rem;color:var(--muted);">Connect bridge to scan spark49/+/online...</div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">3. Remote Unit MQTT Switch (OTA)</div>
+      <div class="row">
+        <div class="grid2" style="grid-template-columns:1fr 1fr;">
+          <input id="tgt-unit" placeholder="Target Unit ID (e.g. Titus)" />
+          <input id="tgt-pin" type="password" placeholder="Owner / Master PIN" />
+        </div>
+        <div class="grid2">
+          <input id="new-host" placeholder="New ESP32 Broker Host" />
+          <input id="new-port" type="number" value="8883" placeholder="TLS Port (8883)" />
+        </div>
+        <div class="grid2" style="grid-template-columns:1fr 1fr;">
+          <input id="new-user" placeholder="New Username" />
+          <input id="new-pass" type="password" placeholder="New Password" />
+        </div>
+        <button id="btn-push" class="btn-sec">Push Remote MQTT Config</button>
+      </div>
+    </div>
+
+    <div id="log" class="status">Ready. Connect to your active EMQX broker to manage remote units.</div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let client = null;
+    const units = {};
+
+    function cleanHost(v) {
+      return v.trim()
+        .replace('https://', '').replace('http://', '')
+        .replace('wss://', '').replace('ws://', '')
+        .replace('mqtts://', '').replace('mqtt://', '')
+        .split('/').shift();
+    }
+
+    const savedHost = localStorage.getItem('adm_host');
+    $('cur-host').value = (savedHost && savedHost.includes('.ala.')) ? savedHost : ('yf16e90c.ala.asia-southeast1.' + 'emqxsl.com');
+    $('cur-port').value = localStorage.getItem('adm_port') || '8084';
+    $('cur-user').value = localStorage.getItem('adm_user') || 'Spark49';
+    $('cur-pass').value = localStorage.getItem('adm_pass') || '';
+
+    function setLog(msg) { $('log').textContent = msg; }
+
+    function renderUnits() {
+      const keys = Object.keys(units);
+      if (!keys.length) {
+        $('unit-list').textContent = 'No online units detected yet...';
+        return;
+      }
+      $('unit-list').innerHTML = keys.map(u => {
+        const info = units[u];
+        const rawIp = (info.ip || '').replace('http://', '').replace('https://', '');
+        return '<div class="unit-item" onclick="selectUnit(\'' + u + '\')">'
+          + '<div><strong>' + u + '</strong><div style="font-size:.75rem;color:#94a3b8;">IP: ' + (rawIp || '?') + '</div></div>'
+          + '<div style="display:flex;align-items:center;gap:6px;">'
+          + '<span style="font-size:.72rem;color:#00e676;font-weight:700;">ONLINE</span>'
+          + (rawIp ? '<button type="button" onclick="openUnitIp(\'' + rawIp + '\',event)" style="width:auto;padding:4px 8px;font-size:.7rem;border-radius:6px;background:#00e5ff;color:#041017;font-weight:700;">Open</button>' : '')
+          + '<button type="button" onclick="clearUnit(\'' + u + '\',event)" style="width:auto;padding:4px 8px;font-size:.7rem;border-radius:6px;background:#263349;color:#fca5a5;">Clear</button>'
+          + '</div></div>';
+      }).join('');
+    }
+
+    window.openUnitIp = function(ip, ev) {
+      if (ev) ev.stopPropagation();
+      window.open('http://' + ip + '/', '_blank');
+    };
+
+    window.clearUnit = function(u, ev) {
+      if (ev) ev.stopPropagation();
+      if (client && client.connected) {
+        client.publish('spark49/' + u + '/online', '', { retain: true });
+        delete units[u];
+        renderUnits();
+        setLog('Cleared retained topic for: ' + u);
+      }
+    };
+
+    window.selectUnit = function(u) {
+      $('tgt-unit').value = u;
+      setLog('Selected target unit: ' + u);
+    };
+
+    function connectBridge() {
+      if (typeof mqtt === 'undefined') {
+        setLog('MQTT library still loading or offline. Check internet and tap Connect.');
+        return;
+      }
+      const host = cleanHost($('cur-host').value);
+      const port = $('cur-port').value.trim() || '8084';
+      const username = $('cur-user').value.trim();
+      const password = $('cur-pass').value;
+
+      localStorage.setItem('adm_host', host);
+
+localStorage.setItem('adm_port', port);
+localStorage.setItem('adm_user', username);
+localStorage.setItem('adm_pass', password);
+if (client) { try { client.end(true); } catch (e) {} }
+$('conn-pill').textContent = 'Connecting...';
+$('conn-pill').style.color = '#ffab00';
+setLog('Connecting to wss://' + host + ':' + port + '/mqtt ...');
+client = mqtt.connect('wss://' + host + ':' + port + '/mqtt', {
+username,
+password,
+clientId: 'sp49_admin_' + Math.random().toString(16).slice(2, 8),
+reconnectPeriod: 5000
+});
+client.on('connect', () => {
+$('conn-pill').textContent = 'Connected: ' + host;
+$('conn-pill').style.color = '#00e676';
+client.subscribe('spark49/+/online');
+client.subscribe('spark49/+/ack');
+setLog('Admin bridge live. Scanning spark49/+/online ...');
+});
+client.on('message', (topic, payload) => {
+const parts = topic.split('/');
+parts.shift();
+const unit = parts.shift() || '';
+const kind = parts.shift() || '';
+const raw = payload.toString();
+if (kind === 'online') {
+if (!raw) { delete units[unit]; renderUnits(); return; }
+try { units[unit] = JSON.parse(raw); } catch (e) { units[unit] = { ip: raw }; }
+renderUnits();
+} else if (kind === 'ack') {
+setLog('[ACK from ' + unit + ']: ' + raw);
+}
+});
+client.on('error', err => {
+$('conn-pill').textContent = 'Error';
+$('conn-pill').style.color = '#ff5252';
+setLog('MQTT Error: ' + err.message);
+});
+}
+$('btn-connect').addEventListener('click', connectBridge);
+$('btn-push').addEventListener('click', () => {
+if (!client || !client.connected) {
+setLog('Connect the Admin Bridge first.');
+return;
+}
+const unit = $('tgt-unit').value.trim().split(' ').join('_');
+const pin = $('tgt-pin').value.trim();
+const host = cleanHost($('new-host').value);
+const port = parseInt($('new-port').value.trim() || '8883', 10);
+const user = $('new-user').value.trim();
+const pass = $('new-pass').value;
+if (!unit || !pin || !host) {
+setLog('Enter Target Unit ID, Owner/Master PIN, and New Broker Host.');
+return;
+}
+const cmdTopic = 'spark49/' + unit + '/cmd';
+const payload = JSON.stringify({ cmd: 'set_mqtt', pin, host, port, user, pass });
+client.publish(cmdTopic, payload, { qos: 1 });
+setLog('Sent remote switch command to ' + cmdTopic + '. Waiting for ACK...');
+});
+setTimeout(connectBridge, 400);
+    
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  }
+
+  </script>
+</body>
+</html>
+
+
+
